@@ -1,0 +1,33 @@
+# Ambientes virtuais Python em qualquer pasta
+**/.venv/
+**/.venvs/
+**/venv/
+**/venvs/
+**/.virtualenv/
+**/virtualenv/
+**/env/
+
+# Configuracoes locais e segredos; manter os modelos de exemplo versionados
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Uploads e arquivos gerados pelas aplicacoes
+**/uploads/
+**/uploads_*/
+**/media/uploads/
+**/db.sqlite3
+**/db.sqlite3-*
+**/*.sqlite3
+**/*.sqlite3-*
+
+# Volumes e dados locais de bancos/servicos em containers
+**/docker_volumes/
+**/volumes/
+**/postgres_data/
+**/redis_data/
+**/seaweedfs_data/
+
+
+.vscode

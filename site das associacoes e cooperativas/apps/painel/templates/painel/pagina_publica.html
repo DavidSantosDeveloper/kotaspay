@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+{% load static cropping %}
+{% block titulo %}{{ organizacao_atual.nome }} | {{ rotulo_entidade }}{% endblock %}
+{% block robots %}{% if em_demonstracao %}noindex, nofollow{% else %}index, follow{% endif %}{% endblock %}
+{% block meta_description %}Conheça {{ organizacao_atual.nome }}, veja as modalidades de {{ rotulo_adesao|lower }} e saiba como participar.{% endblock %}
+{% block classe_conteudo %}pagina-publica{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/pagina-publica.css' %}">
+<style>
+  .hero-publico { background: var(--hero-bg) !important; color: var(--kp-azul-marinho) !important; }
+  .hero-publico h1, .hero-publico h2 { color: var(--kp-azul-marinho) !important; }
+  .hero-publico p, .hero-publico small { color: var(--kp-cinza-subtitulo) !important; }
+  .hero-publico .botao--outline { color: var(--kp-azul-petroleo) !important; border-color: var(--kp-azul-petroleo) !important; }
+</style>
+{% endblock %}
+{% block conteudo %}
+<section class="hero-publico">
+  {# ── Coluna de texto ─────────────────────────────────────────────── #}
+  <div class="hero-publico__texto">
+    <span class="sobretitulo">{{ rotulo_tipo_badge }} • {{ organizacao_atual.nome|upper }}</span>
+    <h1>{{ organizacao_atual.nome }}</h1>
+    {% if organizacao_atual.descricao_curta %}
+      <p class="hero-publico__descricao">{{ organizacao_atual.descricao_curta }}</p>
+    {% else %}
+      <p class="hero-publico__descricao">Faça parte de uma comunidade que trabalha por interesses, projetos e conquistas em benefício de todos os seus {{ rotulo_membro|lower }}.</p>
+    {% endif %}
+    <div class="hero-publico__acoes">
+      <a class="botao botao--primario" href="#planos">{{ rotulo_cta_primario }}</a>
+      {% if user.is_authenticated %}
+        <a class="botao botao--outline" href="{% url 'painel:inicio' %}">Minha área</a>
+      {% else %}
+        <a class="botao botao--outline" href="{% url 'entrar' %}">Já sou {{ rotulo_membro_singular|lower }}</a>
+      {% endif %}
+    </div>
+    {% if total_membros_ativos %}
+    <p class="hero-publico__prova-social">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <strong>{{ total_membros_ativos }}</strong> {{ rotulo_membro|lower }} ativos
+    </p>
+    {% endif %}
+  </div>
+
+  {# ── Card de identidade ───────────────────────────────────────────── #}
+  <div class="hero-publico__card-identidade">
+    {% if organizacao_atual.logo %}
+      {% if organizacao_atual.cropping %}
+        <img src="{% cropped_thumbnail organizacao_atual 'cropping' %}" alt="Logo {{ organizacao_atual.nome }}" class="hero-logo-grande">
+      {% else %}
+        <img src="{{ organizacao_atual.logo.url }}" alt="Logo {{ organizacao_atual.nome }}" class="hero-logo-grande">
+      {% endif %}
+    {% else %}
+      <div class="hero-monograma-grande">{{ organizacao_atual.nome|slice:":2"|upper }}</div>
+    {% endif %}
+    <div class="selo-verificado">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 0L12.35 2.65L15.65 3.35L16.35 6.65L19 9L16.35 11.35L15.65 14.65L12.35 15.35L10 18L7.65 15.35L4.35 14.65L3.65 11.35L1 9L3.65 6.65L4.35 3.35L7.65 2.65L10 0Z" fill="var(--kp-verde-esmeralda)"/>
+        <path d="M6 9L9 12L14 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Entidade Verificada</span>
+    </div>
+    {% if organizacao_atual.cnpj %}
+      <span class="info-cnpj">CNPJ: {{ organizacao_atual.cnpj }}</span>
+    {% endif %}
+    {% if total_planos_ativos %}
+    <div class="hero-card__numeros">
+      <div class="hero-card__numero">
+        <strong>{{ total_planos_ativos }}</strong>
+        <span>plano{{ total_planos_ativos|pluralize:"s" }}</span>
+      </div>
+      {% if total_membros_ativos %}
+      <div class="hero-card__numero">
+        <strong>{{ total_membros_ativos }}</strong>
+        <span>{{ rotulo_membro|lower }}</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="secao-publica" id="sobre">
+  <div class="cabecalho-secao">
+    <span class="sobretitulo">Por que fazer parte?</span>
+    <h2>Fazer parte é participar, contribuir e fortalecer</h2>
+    <p>Sua {{ rotulo_contribuicao|lower }} ajuda a manter iniciativas voltadas aos interesses dos {{ rotulo_membro|lower }} e ao desenvolvimento da comunidade.</p>
+  </div>
+  <div class="grade-publica grade-publica--quatro">
+    <article class="cartao-publico cartao-pilar"><span class="icone-publico">01</span><h3>Representatividade</h3><p>Uma voz coletiva mais forte para representar interesses comuns e buscar novas conquistas.</p></article>
+    <article class="cartao-publico cartao-pilar"><span class="icone-publico">02</span><h3>Participação</h3><p>Acompanhe as iniciativas d{{ rotulo_artigo }} {{ rotulo_entidade|lower }} e participe das oportunidades oferecidas aos {{ rotulo_membro|lower }}.</p></article>
+    <article class="cartao-publico cartao-pilar"><span class="icone-publico">03</span><h3>Benefícios</h3><p>Conheça os serviços, projetos, parcerias e atividades disponibilizados pela entidade.</p></article>
+    <article class="cartao-publico cartao-pilar"><span class="icone-publico">04</span><h3>Fortalecimento</h3><p>A participação dos {{ rotulo_membro|lower }} ajuda {{ rotulo_artigo }} {{ rotulo_entidade|lower }} a manter e ampliar suas iniciativas.</p></article>
+  </div>
+</section>
+
+<section class="secao-publica secao-publica--suave" id="beneficios">
+  <div class="cabecalho-secao">
+    <span class="sobretitulo">Vantagens de fazer parte</span>
+    <h2>Uma comunidade que cresce em conjunto</h2>
+    {% if beneficios_organizacao %}
+      <p>Confira os benefícios e diferenciais oferecidos por {{ organizacao_atual.nome }} aos seus {{ rotulo_membro|lower }}.</p>
+    {% else %}
+      <p>Os benefícios e serviços variam conforme o que {{ organizacao_atual.nome }} efetivamente oferece. Consulte {{ rotulo_artigo }} {{ rotulo_entidade|lower }} para conhecer as opções disponíveis para cada modalidade.</p>
+    {% endif %}
+  </div>
+  <div class="grade-beneficios">
+    {% if beneficios_organizacao %}
+      {% for beneficio in beneficios_organizacao %}
+      <article class="cartao-publico cartao-beneficio">
+        <div class="cartao-icone cartao-icone--verde" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <h3>{{ beneficio.titulo }}</h3>
+        <p>{{ beneficio.descricao|linebreaksbr }}</p>
+      </article>
+      {% endfor %}
+    {% else %}
+      <article class="cartao-publico cartao-beneficio">
+        <div class="cartao-icone cartao-icone--verde" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <h3>Informação e participação</h3>
+        <p>Acompanhe comunicados, iniciativas e atividades d{{ rotulo_artigo }} {{ rotulo_entidade|lower }}.</p>
+      </article>
+      <article class="cartao-publico cartao-beneficio">
+        <div class="cartao-icone cartao-icone--verde" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h3>Parcerias e atividades</h3>
+        <p>Consulte eventos, convênios e oportunidades oferecidos aos {{ rotulo_membro|lower }}.</p>
+      </article>
+      <article class="cartao-publico cartao-beneficio">
+        <div class="cartao-icone cartao-icone--verde" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h3>Área do {{ rotulo_membro_singular|lower }}</h3>
+        <p>Acesse a área exclusiva para consultar as informações disponibilizadas pela entidade.</p>
+        <a href="{% url 'entrar' %}">Acessar área do {{ rotulo_membro_singular|lower }} →</a>
+      </article>
+    {% endif %}
+  </div>
+</section>
+
+<section class="secao-publica" id="quem-somos">
+  <div class="cabecalho-secao">
+    <span class="sobretitulo">Sobre a organização</span>
+    <h2>Quem somos</h2>
+    {% if not organizacao_atual.missao and not organizacao_atual.visao and not valores_organizacao %}
+      <p>{{ organizacao_atual.nome }} reúne {{ rotulo_membro|lower }} em torno de interesses comuns. A atuação, a missão e as iniciativas da entidade são construídas com a participação de seus {{ rotulo_membro|lower }}.</p>
+      <p>Consulte {{ rotulo_artigo }} {{ rotulo_entidade|lower }} para conhecer sua história, áreas de atuação, estatuto e projetos em andamento.</p>
+    {% endif %}
+  </div>
+  {% if organizacao_atual.missao or organizacao_atual.visao %}
+  <div class="grade-mvv">
+    {% if organizacao_atual.missao %}
+    <article class="cartao-publico cartao-mv">
+      <div class="cartao-mv__cabecalho">
+        <div class="cartao-icone cartao-icone--azul" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        </div>
+        <div>
+          <span class="cartao-mv__tag">Propósito</span>
+          <h3>Nossa Missão</h3>
+        </div>
+      </div>
+      <p>{{ organizacao_atual.missao|linebreaksbr }}</p>
+    </article>
+    {% endif %}
+    {% if organizacao_atual.visao %}
+    <article class="cartao-publico cartao-mv">
+      <div class="cartao-mv__cabecalho">
+        <div class="cartao-icone cartao-icone--verde" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <div>
+          <span class="cartao-mv__tag">Futuro</span>
+          <h3>Nossa Visão</h3>
+        </div>
+      </div>
+      <p>{{ organizacao_atual.visao|linebreaksbr }}</p>
+    </article>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if valores_organizacao %}
+  <div class="bloco-valores">
+    <div class="bloco-valores__cabecalho">
+      <span class="sobretitulo">Princípios</span>
+      <h3>Nossos valores</h3>
+    </div>
+    <div class="grade-valores">
+      {% for valor in valores_organizacao %}
+      <article class="cartao-publico cartao-valor">
+        <div class="cartao-valor__topo">
+          <span class="cartao-valor__numero" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+          <h4>{{ valor.titulo }}</h4>
+        </div>
+        {% if valor.descricao %}<p>{{ valor.descricao|linebreaksbr }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="secao-publica secao-publica--suave" id="planos">
+  <div class="cabecalho-secao">
+    <span class="sobretitulo">Planos e modalidades</span>
+    <h2>Escolha como você quer fazer parte</h2>
+    <p>Confira as modalidades de {{ rotulo_contribuicao|lower }} disponíveis. Consulte {{ rotulo_artigo }} {{ rotulo_entidade|lower }} sobre benefícios, regras e condições de adesão.</p>
+  </div>
+  {% if planos %}
+  <div class="grade-planos">
+    {% for plano in planos %}
+    <article class="cartao-publico cartao-plano{% if plano.destaque %} cartao-plano--destaque{% endif %}">
+      {% if plano.destaque %}<div class="badge-plano-popular">Mais popular</div>{% endif %}
+      <div class="cartao-plano__topo">
+        <span class="cartao-plano__modalidade">{{ rotulo_contribuicao }}</span>
+        <h3>{{ plano.nome }}</h3>
+      </div>
+      {% if plano.descricao %}<p class="cartao-plano__descricao">{{ plano.descricao|linebreaksbr }}</p>{% endif %}
+      <div class="preco-plano-box">
+        <p class="preco-plano"><span class="preco-plano__moeda">R$</span> {{ plano.valor }} <span class="preco-plano__periodo">/ mês</span></p>
+        <small class="preco-plano__vencimento">Vencimento todo dia {{ plano.dia_de_vencimento }}</small>
+      </div>
+      {% if plano.membros_vinculados %}
+        <p class="plano-membros-hint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          {{ plano.membros_vinculados }} {{ rotulo_membro|lower }} neste plano
+        </p>
+      {% endif %}
+      <div class="cartao-plano__rodape">
+        {# CTA: abre formulário de interesse inline #}
+        <button type="button"
+                class="botao botao--primario btn-interesse"
+                data-plano="{{ plano.nome }}"
+                aria-expanded="false"
+                aria-controls="form-interesse-{{ plano.pk }}">
+          Tenho interesse
+        </button>
+        <div id="form-interesse-{{ plano.pk }}" class="form-interesse" hidden>
+          <p class="form-interesse__titulo">Envie seus dados e entraremos em contato:</p>
+          <form class="form-interesse__campos"
+                action="mailto:{{ organizacao_atual.email_de_interesse|default:organizacao_atual.email_contato|default:'contato@kotaspay.com' }}"
+                method="get"
+                enctype="text/plain"
+                onsubmit="return enviarInteresse(this, '{{ plano.nome }}')">
+            <input type="text" name="nome" placeholder="Seu nome completo" required aria-label="Nome completo">
+            <input type="email" name="email" placeholder="Seu e-mail" required aria-label="E-mail">
+            <input type="tel" name="tel" placeholder="WhatsApp (opcional)" aria-label="Telefone">
+            <input type="hidden" name="plano" value="{{ plano.nome }}">
+            <button type="submit" class="botao botao--primario">Enviar interesse</button>
+          </form>
+          <p class="form-interesse__aviso">Seus dados serão usados apenas para contato sobre este plano.</p>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="aviso-planos">As modalidades de {{ rotulo_adesao|lower }} serão divulgadas aqui. Entre em contato com {{ rotulo_artigo }} {{ rotulo_entidade|lower }} para saber como participar.</p>
+  {% endif %}
+  <p class="nota-publica">Valores, benefícios e condições podem variar conforme a modalidade. Consulte o estatuto e o regulamento d{{ rotulo_artigo }} {{ rotulo_entidade|lower }}.</p>
+</section>
+
+<script>
+  // Alterna o formulário de interesse de cada plano
+  document.querySelectorAll(".btn-interesse").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var planoNome = this.dataset.plano;
+      var controlsId = this.getAttribute("aria-controls");
+      var form = document.getElementById(controlsId);
+      var aberto = this.getAttribute("aria-expanded") === "true";
+      // fecha todos os outros
+      document.querySelectorAll(".form-interesse").forEach(function(f) { f.hidden = true; });
+      document.querySelectorAll(".btn-interesse").forEach(function(b) { b.setAttribute("aria-expanded", "false"); b.textContent = "Tenho interesse"; });
+      if (!aberto) {
+        form.hidden = false;
+        this.setAttribute("aria-expanded", "true");
+        this.textContent = "Fechar";
+        form.querySelector("input[type=text]").focus();
+      }
+    });
+  });
+
+  function enviarInteresse(form, planoNome) {
+    // Captura os dados e abre cliente de e-mail com assunto pré-preenchido
+    var nome = form.nome.value.trim();
+    var email = form.email.value.trim();
+    var tel = form.tel ? form.tel.value.trim() : "";
+    var dest = "{{ organizacao_atual.email_de_interesse|default:organizacao_atual.email_contato|default:'' }}";
+    if (!dest) return true; // fallback: envia pelo mailto nativo
+    var assunto = encodeURIComponent("Interesse no plano: " + planoNome);
+    var corpo = encodeURIComponent(
+      "Olá!\n\nTenho interesse no plano " + planoNome + ".\n\n" +
+      "Nome: " + nome + "\nE-mail: " + email + (tel ? "\nTelefone: " + tel : "") + "\n\n" +
+      "Por favor, entre em contato."
+    );
+    window.location.href = "mailto:" + dest + "?subject=" + assunto + "&body=" + corpo;
+    return false;
+  }
+</script>
+
+<section class="secao-publica" id="como-funciona">
+  <div class="cabecalho-secao">
+    <span class="sobretitulo">Como funciona</span>
+    <h2>{{ rotulo_adesao }} é um caminho de participação</h2>
+  </div>
+  <ol class="etapas-publicas">
+    <li>
+      <div class="etapa-visual">
+        <span class="etapa-numero">01</span>
+        <div class="etapa-linha"></div>
+      </div>
+      <div>
+        <h3>Conheça as modalidades</h3>
+        <p>Confira as opções acima e consulte {{ rotulo_artigo }} {{ rotulo_entidade|lower }} sobre qual se adapta ao seu perfil.</p>
+      </div>
+    </li>
+    <li>
+      <div class="etapa-visual">
+        <span class="etapa-numero">02</span>
+        <div class="etapa-linha"></div>
+      </div>
+      <div>
+        <h3>Manifeste interesse</h3>
+        <p>Clique em "Tenho interesse" no plano desejado e preencha seus dados. {{ rotulo_entidade }} entrará em contato.</p>
+      </div>
+    </li>
+    <li>
+      <div class="etapa-visual">
+        <span class="etapa-numero">03</span>
+        <div class="etapa-linha"></div>
+      </div>
+      <div>
+        <h3>Faça seu cadastro</h3>
+        <p>A gestão d{{ rotulo_artigo }} {{ rotulo_entidade|lower }} orientará os dados necessários para concluir sua adesão.</p>
+      </div>
+    </li>
+    <li>
+      <div class="etapa-visual">
+        <span class="etapa-numero">04</span>
+      </div>
+      <div>
+        <h3>Acompanhe sua participação</h3>
+        <p>Use a área do {{ rotulo_membro_singular|lower }} para consultar as informações disponibilizadas pela entidade.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="secao-publica secao-publica--suave" id="transparencia">
+  <div class="destaque-transparencia">
+    <div class="destaque-transparencia__conteudo">
+      <div class="cartao-icone cartao-icone--verde" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      </div>
+      <div>
+        <span class="sobretitulo">Transparência</span>
+        <h2>Sua participação merece clareza</h2>
+        <p>Na área exclusiva, consulte os dados e as informações financeiras que {{ organizacao_atual.nome }} disponibiliza aos {{ rotulo_membro|lower }}.</p>
+      </div>
+    </div>
+    <a class="botao botao--primario" href="{% url 'entrar' %}">Acessar área do {{ rotulo_membro_singular|lower }}</a>
+  </div>
+</section>
+
+<section class="secao-publica" id="duvidas">
+  <div class="cabecalho-secao">
+    <span class="sobretitulo">Perguntas frequentes</span>
+    <h2>Tire suas dúvidas</h2>
+  </div>
+  <div class="lista-duvidas">
+    <details><summary>Quem pode {{ rotulo_verbo_aderir }}?</summary><p>Podem {{ rotulo_verbo_aderir }} as pessoas que atendam aos requisitos do estatuto e do regulamento de {{ organizacao_atual.nome }}.</p></details>
+    <details><summary>Como faço para {{ rotulo_verbo_aderir }}?</summary><p>Consulte as modalidades acima, clique em "Tenho interesse" no plano de sua escolha e aguarde o contato d{{ rotulo_artigo }} {{ rotulo_entidade|lower }}.</p></details>
+    <details><summary>Existe {{ rotulo_contribuicao|lower }} mensal?</summary><p>Os valores dependem da modalidade. As opções cadastradas pela {{ rotulo_entidade|lower }} aparecem nesta página.</p></details>
+    <details><summary>Como acompanho minhas {{ rotulo_contribuicao|lower }}s?</summary><p>Entre na área do {{ rotulo_membro_singular|lower }} para consultar as informações disponibilizadas pela entidade.</p></details>
+    <details><summary>Onde encontro o estatuto e o regulamento?</summary><p>Solicite esses documentos diretamente {{ rotulo_artigo }} {{ rotulo_entidade|lower }}{% if organizacao_atual.email_contato %} ou envie um e-mail para <a href="mailto:{{ organizacao_atual.email_contato }}">{{ organizacao_atual.email_contato }}</a>{% endif %}.</p></details>
+  </div>
+</section>
+
+<footer class="rodape-publico">
+  <div class="rodape-publico__container">
+    <div class="rodape-publico__grid">
+      <div class="rodape-publico__coluna-identidade">
+        {% if organizacao_atual.logo %}
+          <img src="{{ organizacao_atual.logo.url }}" alt="Logo {{ organizacao_atual.nome }}" class="rodape-logo">
+        {% else %}
+          <strong class="rodape-nome">{{ organizacao_atual.nome }}</strong>
+        {% endif %}
+        <p class="rodape-slogan">Fortalecendo a comunidade através da gestão transparente.</p>
+      </div>
+
+      <div class="rodape-publico__coluna">
+        <h4>Navegação</h4>
+        <nav class="rodape-links">
+          <a href="#sobre">Sobre nós</a>
+          <a href="#beneficios">Benefícios</a>
+          <a href="#planos">Planos</a>
+          <a href="#duvidas">Dúvidas</a>
+        </nav>
+      </div>
+
+      <div class="rodape-publico__coluna">
+        <h4>Contato</h4>
+        <div class="rodape-contato">
+          {% if organizacao_atual.email_contato %}
+            <a href="mailto:{{ organizacao_atual.email_contato }}" class="contato-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              {{ organizacao_atual.email_contato }}
+            </a>
+          {% endif %}
+          {% if organizacao_atual.endereco %}
+            <div class="contato-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>{{ organizacao_atual.endereco }}</span>
+            </div>
+          {% endif %}
+          {% if organizacao_atual.cnpj %}
+            <div class="contato-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h10"/></svg>
+              <span>CNPJ: {{ organizacao_atual.cnpj }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="rodape-publico__base">
+      <div class="rodape-copyright">
+        <p>© {% now "Y" %} {{ organizacao_atual.nome }}. Todos os direitos reservados.</p>
+      </div>
+      <div class="rodape-tecnologia">
+        <span>Tecnologia por</span>
+        <a href="https://kotaspay.com.br" target="_blank" rel="noopener">
+          <img src="{% static 'img/logo_kotaspay_rodape.png' %}" alt="KotasPay" class="logo-kotaspay-rodape">
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% load static cropping %}
+<header class="cabecalho">
+  {% if organizacao_atual %}
+  <div class="cabecalho__identidade">
+    <a class="marca-organizacao" href="{% url 'painel:pagina_publica' %}" aria-label="{{ organizacao_atual.nome }} — página inicial">
+      {% if organizacao_atual.logo %}
+        {% if organizacao_atual.cropping %}
+          <img src="{% cropped_thumbnail organizacao_atual 'cropping' scale=0.3 %}" alt="Logo {{ organizacao_atual.nome }}" class="marca-organizacao__logo">
+        {% else %}
+          <img src="{{ organizacao_atual.logo.url }}" alt="Logo {{ organizacao_atual.nome }}" class="marca-organizacao__logo">
+        {% endif %}
+      {% else %}
+        <div class="marca-organizacao__monograma" aria-hidden="true">
+          {{ organizacao_atual.nome|slice:":2"|upper }}
+        </div>
+      {% endif %}
+      <div class="marca-organizacao__texto">
+        <strong>{{ organizacao_atual.nome }}</strong>
+        <span class="powered-by">Portal oficial • via KotasPay</span>
+      </div>
+    </a>
+  </div>
+  {% else %}
+  <a class="cabecalho__logo-link" href="/" aria-label="KotasPay">
+    <img src="{% static 'img/logo_header_kotaspay.jpg' %}" alt="KotasPay" width="180" height="38">
+  </a>
+  {% endif %}
+  {% if organizacao_atual and request.resolver_match.url_name == 'pagina_publica' %}
+  <nav class="navegacao-publica" aria-label="Navegação principal">
+    <a href="{% url 'painel:pagina_publica' %}#quem-somos">{{ rotulo_entidade|default:"A associação" }}</a>
+    <a href="{% url 'painel:pagina_publica' %}#beneficios">Benefícios</a>
+    <a href="{% url 'painel:pagina_publica' %}#planos">Planos</a>
+    <a href="{% url 'painel:pagina_publica' %}#duvidas">Dúvidas</a>
+  </nav>
+  {% endif %}
+  <div class="cabecalho__acoes">
+    {% if user.is_authenticated %}
+    {% if request.resolver_match.url_name != 'inicio' %}
+    <a href="{% url 'painel:inicio' %}" class="botao botao--primario">Minha Participação</a>
+    {% endif %}
+    <details class="menu-usuario">
+      <summary class="menu-usuario__gatilho" aria-label="Menu da conta de {{ user.email|default:user.username }}">
+        <span class="menu-usuario__avatar" aria-hidden="true">{{ user.email|default:user.username|slice:":1"|upper }}</span>
+        <span class="menu-usuario__email">{{ user.email|default:user.username }}</span>
+        <span class="menu-usuario__seta" aria-hidden="true">▾</span>
+      </summary>
+      <div class="menu-usuario__card" role="menu">
+        <div class="menu-usuario__cabecalho">
+          <span class="menu-usuario__avatar menu-usuario__avatar--grande" aria-hidden="true">{{ user.email|default:user.username|slice:":1"|upper }}</span>
+          <div class="menu-usuario__dados">
+            <strong>{{ user.get_full_name|default:user.username }}</strong>
+            <span>{{ user.email|default:user.username }}</span>
+            {% if organizacao_atual %}
+            <small>{{ organizacao_atual.nome }}</small>
+            {% endif %}
+          </div>
+        </div>
+        <div class="menu-usuario__divisor"></div>
+        {% if request.resolver_match.url_name != 'inicio' %}
+        <a href="{% url 'painel:inicio' %}" class="menu-usuario__item" role="menuitem">Minha Participação</a>
+        {% endif %}
+        <form method="post" action="{% url 'sair' %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="menu-usuario__sair" role="menuitem">Sair da conta</button>
+        </form>
+      </div>
+    </details>
+    {% else %}
+    <a href="{% url 'entrar' %}" class="botao botao--outline">Acessar Portal</a>
+    {% endif %}
+  </div>
+</header>
+<style>
+  .navegacao-publica { display: flex; align-items: center; gap: 1.1rem; }
+  .navegacao-publica a { color: var(--kp-azul-petroleo, #0369a1); font-size: .9rem; font-weight: 600; text-decoration: none; }
+  .navegacao-publica a:hover { color: var(--kp-verde-hover, #059669); text-decoration: underline; }
+  @media (max-width: 900px) { .navegacao-publica { display: none; } }
+  .menu-usuario { position: relative; }
+  .menu-usuario__gatilho {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.65rem 0.3rem 0.35rem;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .menu-usuario__gatilho::-webkit-details-marker { display: none; }
+  .menu-usuario__gatilho:hover { border-color: #cbd5e1; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); }
+  .menu-usuario__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--kp-azul-petroleo, #0369a1);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+  .menu-usuario__avatar--grande { width: 42px; height: 42px; font-size: 1.1rem; }
+  .menu-usuario__email { font-size: 0.88rem; font-weight: 500; color: #1e293b; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-usuario__seta { font-size: 0.75rem; color: #64748b; }
+  .menu-usuario__card {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 270px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    padding: 0.9rem;
+    z-index: 50;
+  }
+  .menu-usuario__cabecalho { display: flex; align-items: center; gap: 0.75rem; }
+  .menu-usuario__dados { display: flex; flex-direction: column; min-width: 0; }
+  .menu-usuario__dados strong { font-size: 0.92rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-usuario__dados span { font-size: 0.82rem; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-usuario__dados small { font-size: 0.75rem; color: #64748b; margin-top: 0.15rem; }
+  .menu-usuario__divisor { height: 1px; background: #f1f5f9; margin: 0.75rem 0; }
+  .menu-usuario__item, .menu-usuario__sair {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0.5rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .menu-usuario__item { color: #0f172a; }
+  .menu-usuario__item:hover { background: #f8fafc; }
+  .menu-usuario__sair { color: #dc2626; }
+  .menu-usuario__sair:hover { background: #fef2f2; }
+  @media (max-width: 640px) { .menu-usuario__email { display: none; } }
+</style>
+<script>
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll("details.menu-usuario[open]").forEach(function (el) {
+      if (!el.contains(e.target)) el.removeAttribute("open");
+    });
+  });
+</script>

@@ -1,0 +1,33 @@
+DJANGO_SUPERUSER_USERNAME=admin
+DJANGO_SUPERUSER_PASSWORD=admin123
+
+
+
+
+Asssociacao laços solidarios
+
+>>> usuario gestor da associacao:
+    f.davi2017santossousa@gmail.com
+    Stic@fd23dev#
+    
+>> usuaria associada que foi criada na interface web
+   maria@gmail.com
+   123
+   
+   
+   
+   
+   
+   
+   
+ obs: comando de alteracao de usuario global (usuario gestor da associacao ou admin global):
+ 
+  python manage.py changepassword f.davi2017santossousa@gmail.com
+  
+  
+  
+  
+  
+  
+ 
+  >>> Estudar sobre pagamentos pix e cartao como fazer, e como fica a questao contabil/fiscal ,preciso fazer uma simulacao

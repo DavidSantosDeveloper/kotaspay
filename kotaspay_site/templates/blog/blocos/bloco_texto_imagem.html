@@ -1,0 +1,22 @@
+{% load wagtailimages_tags %}
+<div class="bloco-texto-imagem-blog layout-{{ value.posicao_da_imagem|default:'esquerda' }} proporcao-{{ value.proporcao|default:'equilibrado' }}" style="margin: 2.5rem 0; display: flex; flex-direction: {% if value.posicao_da_imagem == 'direita' %}row-reverse{% else %}row{% endif %}; gap: 2rem; align-items: center; flex-wrap: wrap;">
+  
+  {% if value.imagem %}
+  <div class="coluna-imagem" style="flex: {% if value.proporcao == 'imagem_pequena' %}1 1 32%{% elif value.proporcao == 'imagem_grande' %}1 1 55%{% else %}1 1 45%{% endif %}; min-width: 280px;">
+    {% image value.imagem width-900 as img_render %}
+    <figure style="margin: 0; text-align: center;">
+      <img src="{{ img_render.url }}" width="{{ img_render.width }}" height="{{ img_render.height }}" alt="{% if value.legenda %}{{ value.legenda }}{% elif value.imagem %}{{ value.imagem.title }}{% else %}Imagem KotasPay{% endif %}" style="max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 24px rgba(11, 31, 51, 0.08);" loading="lazy">
+      {% if value.legenda %}
+        <figcaption style="font-size: 0.85rem; color: #667085; margin-top: 0.5rem; font-style: italic;">
+          {{ value.legenda }}
+        </figcaption>
+      {% endif %}
+    </figure>
+  </div>
+  {% endif %}
+
+  <div class="coluna-texto" style="flex: {% if not value.imagem %}1 1 100%{% elif value.proporcao == 'imagem_pequena' %}2 1 60%{% elif value.proporcao == 'imagem_grande' %}1 1 40%{% else %}1 1 50%{% endif %}; min-width: 280px; font-size: 1.05rem; line-height: 1.75; color: #333B3F;">
+    {{ value.conteudo }}
+  </div>
+
+</div>

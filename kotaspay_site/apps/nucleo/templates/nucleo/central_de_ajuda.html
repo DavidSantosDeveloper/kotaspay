@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Central de Ajuda e Suporte — KotasPay{% endblock %}
+
+{% block meta_descricao %}Tire suas dúvidas sobre a KotasPay: emissão de cobranças Pix e boleto, controle de inadimplência, importação de associados e suporte técnico especializado.{% endblock %}
+
+{% block meta_palavras_chave %}suporte kotaspay, central de ajuda kotaspay, duvidas frequentes associacao, como emitir boletos associados{% endblock %}
+
+{% block og_titulo %}Central de Ajuda e Suporte — KotasPay{% endblock %}
+{% block og_descricao %}Encontre respostas para as principais dúvidas sobre a plataforma KotasPay e canais de suporte técnico direto.{% endblock %}
+{% block twitter_titulo %}Central de Ajuda e Suporte — KotasPay{% endblock %}
+{% block twitter_descricao %}Encontre respostas para as principais dúvidas sobre a plataforma KotasPay e canais de suporte técnico direto.{% endblock %}
+
+{% block dados_estruturados_json %}
+{{ block.super }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Como acesso a plataforma KotasPay?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "O acesso é feito pelo endereço da plataforma fornecido após a ativação da sua conta. Se não recebeu as credenciais, entre em contato com nosso suporte técnico."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Esqueci minha senha. O que faço?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Na tela de login da plataforma, clique em 'Esqueci minha senha' e siga as instruções enviadas para o seu e-mail cadastrado."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como adicionar ou remover associados/cooperados?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Na plataforma, acesse o módulo de cadastro de membros. Você pode importar uma lista via planilha ou adicionar individualmente."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como emitir cobranças via Pix ou boleto?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No módulo de recebíveis, selecione os membros desejados, defina o valor e a data de vencimento e confirme. A plataforma gera e envia as cobranças automaticamente."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como acompanhar inadimplências?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "O painel de controle exibe em tempo real a relação de cobranças pagas, pendentes e vencidas com filtros e relatórios em PDF."
+      }
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block conteudo %}
+<section class="secao-central-ajuda" style="padding: 4.5rem 0;">
+  <div class="container">
+
+    <div class="secao-cabecalho">
+      <span class="tag-secao tag-secao--solucao">Suporte</span>
+      <h1 class="secao-titulo">Central de Ajuda</h1>
+      <p class="secao-subtitulo">
+        Encontre respostas para as dúvidas mais comuns ou entre em contato diretamente com nossa equipe de suporte
+        técnico.
+      </p>
+    </div>
+
+    {% if messages %}
+      <div class="mensagens-container" style="max-width: 800px; margin: 0 auto 2.5rem auto;">
+        {% for mensagem in messages %}
+          <div class="alerta alerta--{{ mensagem.tags }}">{{ mensagem }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Cards de canais de atendimento -->
+    <div class="grid-cards-solucao" style="margin-bottom: 4rem;">
+
+      <div class="card-solucao">
+        <div class="card-solucao__topo">
+          <div class="card-solucao__icone">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16A36A" stroke-width="2.5">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+          </div>
+          <span class="card-solucao__badge">Suporte Técnico</span>
+        </div>
+        <h3 class="card-solucao__titulo">Suporte por E-mail</h3>
+        <p class="card-solucao__texto">
+          Para dúvidas sobre a plataforma, problemas técnicos ou qualquer solicitação de suporte, envie uma mensagem para
+          <strong>{% include "nucleo/email_da_empresa.html" with valor=empresa.email_de_suporte rotulo="e-mail de suporte" %}</strong>.
+        </p>
+        <div style="margin-top: auto; padding-top: 1.25rem;">
+          <button type="button" class="botao botao--primario" id="btn-abrir-modal-suporte">Enviar e-mail de suporte</button>
+        </div>
+      </div>
+
+      <div class="card-solucao">
+        <div class="card-solucao__topo">
+          <div class="card-solucao__icone">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16A36A" stroke-width="2.5">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <span class="card-solucao__badge">Contato comercial</span>
+        </div>
+        <h3 class="card-solucao__titulo">Fale com nossa equipe</h3>
+        <p class="card-solucao__texto">
+          Quer conhecer a solução, solicitar uma demonstração ou tirar dúvidas sobre planos e funcionalidades? Use nosso
+          formulário de contato.
+        </p>
+        <div style="margin-top: auto; padding-top: 1.25rem;">
+          <a href="{% url 'captacao_leads:contato' %}" class="botao botao--primario">Ir para o formulário de contato</a>
+        </div>
+      </div>
+
+      <div class="card-solucao">
+        <div class="card-solucao__topo">
+          <div class="card-solucao__icone">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16A36A" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <span class="card-solucao__badge">Dúvidas frequentes</span>
+        </div>
+        <h3 class="card-solucao__titulo">Perguntas Frequentes</h3>
+        <p class="card-solucao__texto">
+          Veja as respostas para as dúvidas mais comuns dos gestores de associações e cooperativas que utilizam a
+          KotasPay.
+        </p>
+        <div style="margin-top: auto; padding-top: 1.25rem;">
+          <a href="#faq" class="botao botao--primario">Ver perguntas frequentes</a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Seção de FAQ -->
+    <div id="faq" style="margin-bottom: 4rem; scroll-margin-top: 5rem;">
+      <h2 style="font-size: 1.85rem; color: var(--kp-azul-marinho); text-align: center; margin-bottom: 2.5rem;">
+        Perguntas Frequentes
+      </h2>
+
+      <div class="secao-sobre__grid" style="gap: 1rem;">
+
+        <div class="pilar-card">
+          <h3 class="pilar-card__titulo">Como acesso a plataforma KotasPay?</h3>
+          <p class="pilar-card__texto">
+            O acesso é feito pelo endereço da plataforma fornecido após a ativação da sua conta. Se não recebeu as
+            credenciais, entre em contato pelo e-mail de suporte acima.
+          </p>
+        </div>
+
+        <div class="pilar-card">
+          <h3 class="pilar-card__titulo">Esqueci minha senha. O que faço?</h3>
+          <p class="pilar-card__texto">
+            Na tela de login da plataforma, clique em "Esqueci minha senha" e siga as instruções enviadas para o seu
+            e-mail cadastrado. Caso não receba o e-mail, verifique a caixa de spam ou entre em contato com o suporte.
+          </p>
+        </div>
+
+        <div class="pilar-card">
+          <h3 class="pilar-card__titulo">Como adicionar ou remover associados/cooperados?</h3>
+          <p class="pilar-card__texto">
+            Na plataforma, acesse o módulo de cadastro de membros. Você pode importar uma lista via planilha ou
+            adicionar individualmente. Para remoções, basta inativar o cadastro do membro.
+          </p>
+        </div>
+
+        <div class="pilar-card">
+          <h3 class="pilar-card__titulo">Como emitir cobranças via Pix ou boleto?</h3>
+          <p class="pilar-card__texto">
+            No módulo de recebíveis, selecione os membros desejados, defina o valor e a data de vencimento e confirme. A
+            plataforma gera e envia as cobranças automaticamente por e-mail e/ou WhatsApp.
+          </p>
+        </div>
+
+        <div class="pilar-card">
+          <h3 class="pilar-card__titulo">Como acompanhar inadimplências?</h3>
+          <p class="pilar-card__texto">
+            O painel de controle exibe em tempo real a relação de cobranças pagas, pendentes e vencidas. Você pode
+            filtrar por período, membro ou plano de cobrança e exportar relatórios em PDF.
+          </p>
+        </div>
+
+        <div class="pilar-card pilar-card--destaque">
+          <h3 class="pilar-card__titulo">Ainda não encontrou sua resposta?</h3>
+          <p class="pilar-card__texto">
+            Nossa equipe está pronta para ajudar. Envie sua dúvida para
+            {% include "nucleo/email_da_empresa.html" with valor=empresa.email_de_suporte rotulo="e-mail de suporte" %}
+            .
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CTA final -->
+    <div class="card-inteligencia" style="text-align: center;">
+      <h2 style="color: #fff; margin-bottom: 1rem; font-size: 2rem;">Ainda tem dúvidas?</h2>
+      <p style="color: rgba(255,255,255,0.85); max-width: 620px; margin: 0 auto 2rem auto; font-size: 1.05rem;">
+        Nossa equipe de suporte técnico está disponível para te ajudar. Entre em contato pelo e-mail
+        <strong>
+          {% include "nucleo/email_da_empresa.html" with valor=empresa.email_de_suporte rotulo="e-mail de suporte" %}
+        </strong>
+        ou use o formulário de contato.
+      </p>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'captacao_leads:contato' %}" class="botao botao--primario botao--lg">Falar com a KotasPay</a>
+        <a href="{% url 'nucleo:inicio' %}" class="botao botao--outline botao--lg"
+          style="color: #fff; border-color: rgba(255,255,255,0.3);">← Voltar para a home</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Modal de Suporte Técnico -->
+<div id="modal-suporte" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="modal-suporte-titulo">
+  <div class="modal-dialog">
+    <div class="modal-dialog__header">
+      <div>
+        <h3 id="modal-suporte-titulo" class="modal-dialog__titulo">Solicitação de Suporte Técnico</h3>
+        <p class="modal-dialog__subtitulo">
+          Preencha os dados abaixo e anexe capturas de tela ou arquivos relevantes para nossa equipe analisar.
+        </p>
+      </div>
+      <button type="button" class="modal-dialog__fechar" id="btn-fechar-modal-suporte" aria-label="Fechar janela">
+        &times;
+      </button>
+    </div>
+
+    <div class="modal-dialog__body">
+      <form action="{% url 'captacao_leads:pedido_suporte' %}" method="post" enctype="multipart/form-data" class="form-conversao">
+        {% csrf_token %}
+
+        <div class="campo-grupo">
+          <label for="{{ form_suporte.nome_completo.id_for_label }}" class="campo-label">Nome completo *</label>
+          <input type="text" name="nome_completo" id="{{ form_suporte.nome_completo.id_for_label }}" class="campo-input" placeholder="Ex: Carlos Silva" required maxlength="200">
+        </div>
+
+        <div class="campo-grupo">
+          <label for="{{ form_suporte.email.id_for_label }}" class="campo-label">Seu e-mail para resposta *</label>
+          <input type="email" name="email" id="{{ form_suporte.email.id_for_label }}" class="campo-input" placeholder="seuemail@exemplo.com" required>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="{{ form_suporte.assunto.id_for_label }}" class="campo-label">Assunto *</label>
+          <input type="text" name="assunto" id="{{ form_suporte.assunto.id_for_label }}" class="campo-input" placeholder="Ex: Problema ao emitir cobrança" required maxlength="200">
+        </div>
+
+        <div class="campo-grupo">
+          <label for="{{ form_suporte.mensagem.id_for_label }}" class="campo-label">Conteúdo do e-mail / Descrição do problema *</label>
+          <textarea name="mensagem" id="{{ form_suporte.mensagem.id_for_label }}" class="campo-textarea" rows="4" placeholder="Descreva detalhadamente o ocorrido ou solicitação..." required></textarea>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="{{ form_suporte.anexos.id_for_label }}" class="campo-label">
+            Anexar fotos ou arquivos (opcional)
+          </label>
+          <input type="file" name="anexos" id="{{ form_suporte.anexos.id_for_label }}" class="campo-file" multiple>
+          <span style="font-size: 0.8rem; color: var(--kp-cinza-subtitulo); margin-top: 0.25rem; display: block;">
+            Você pode selecionar múltiplos arquivos e capturas de tela.
+          </span>
+        </div>
+
+        <div class="campo-grupo campo-grupo--aceite">
+          <label class="campo-checkbox" for="{{ form_suporte.aceite_da_politica.id_for_label }}">
+            <input type="checkbox" name="aceite_da_politica" id="{{ form_suporte.aceite_da_politica.id_for_label }}" required>
+            <span>Li e concordo com a <a href="{% url 'nucleo:politica_de_privacidade' %}" target="_blank" rel="noopener" class="campo-checkbox__link">Política de Privacidade <svg class="campo-checkbox__icone" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg><span class="sr-apenas"> (abre em nova aba)</span></a>.</span>
+          </label>
+        </div>
+
+        <div class="form-conversao__rodape" style="margin-top: 1.5rem;">
+          <button type="submit" class="botao botao--primario botao--full botao--lg">
+            Enviar solicitação de suporte
+            <svg class="icone-seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extras %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('modal-suporte');
+    const btnAbrir = document.getElementById('btn-abrir-modal-suporte');
+    const btnFechar = document.getElementById('btn-fechar-modal-suporte');
+
+    function abrirModal() {
+      if (!modal) return;
+      modal.classList.add('modal-overlay--ativo');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function fecharModal() {
+      if (!modal) return;
+      modal.classList.remove('modal-overlay--ativo');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    if (btnAbrir) {
+      btnAbrir.addEventListener('click', function(e) {
+        e.preventDefault();
+        abrirModal();
+      });
+    }
+
+    if (btnFechar) {
+      btnFechar.addEventListener('click', function() {
+        fecharModal();
+      });
+    }
+
+    if (modal) {
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+          fecharModal();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && modal && modal.classList.contains('modal-overlay--ativo')) {
+        fecharModal();
+      }
+    });
+  });
+</script>
+{% endblock %}

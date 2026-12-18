@@ -1,0 +1,33 @@
+<div class="bloco-lista-destaques-blog" style="margin: 2.5rem 0; padding: 1.75rem 2rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px;">
+  {% if value.titulo %}
+    <h4 style="font-size: 1.25rem; font-weight: 700; color: #0B1F33; margin-top: 0; margin-bottom: 1.25rem;">
+      {{ value.titulo }}
+    </h4>
+  {% endif %}
+
+  <ul class="lista-itens estilo-{{ value.estilo_marcador|default:'check_verde' }}" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem;">
+    {% for item in value.itens %}
+      <li style="display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.08rem; line-height: 1.6; color: #333B3F;">
+        
+        {% if value.estilo_marcador == 'bullet_moderno' %}
+          <span style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #0FA968; margin-top: 0.5rem;"></span>
+        {% elif value.estilo_marcador == 'numerada' %}
+          <span style="flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #0FA968; color: #ffffff; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 0.1rem;">{{ forloop.counter }}</span>
+        {% elif value.estilo_marcador == 'alerta' %}
+          <span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px; background: #FEF0C7; color: #B54708; font-size: 0.85rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 0.15rem;">!</span>
+        {% else %}
+          {# Padrão: check_verde #}
+          <span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: rgba(15, 169, 104, 0.12); color: #0FA968; display: inline-flex; align-items: center; justify-content: center; margin-top: 0.15rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+        {% endif %}
+
+        <div style="flex: 1;">
+          {{ item }}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</div>

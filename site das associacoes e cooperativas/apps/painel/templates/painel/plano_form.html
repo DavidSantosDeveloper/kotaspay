@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block titulo %}{% if object %}Editar{% else %}Novo{% endif %} plano de contribuição — {{ organizacao_atual.nome }}{% endblock %}
+{% block estilos %}
+<style>
+  .form-plano { max-width: 640px; margin: 0 auto; }
+  .form-plano h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+  .form-plano .campo { margin-bottom: 1rem; }
+  .form-plano label { display: block; font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 0.3rem; }
+  .form-plano input[type="text"],
+  .form-plano input[type="number"],
+  .form-plano input[type="date"],
+  .form-plano select,
+  .form-plano textarea { width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; background: #fff; }
+  .form-plano .campo-checkbox { display: flex; align-items: center; gap: 0.5rem; margin: 1.25rem 0; }
+  .form-plano .campo-checkbox label { margin: 0; }
+  .form-plano .erros { color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem; }
+  .form-plano .ajuda { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
+  .form-plano .acoes { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+
+  /* Botão voltar */
+  .painel__voltar { margin-bottom: 1.25rem; }
+  .link-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--kp-cinza-subtitulo, #64748b);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .link-voltar:hover { color: var(--kp-azul-petroleo, #0369a1); }
+  .link-voltar svg { transition: transform 0.2s; }
+  .link-voltar:hover svg { transform: translateX(-3px); }
+</style>
+{% endblock %}
+{% block conteudo %}
+<section class="secao form-plano">
+  <div class="painel__voltar">
+    <a href="{% url 'painel:inicio' %}?aba=planos" class="link-voltar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Voltar para planos de contribuição
+    </a>
+  </div>
+  <div class="cartao" style="padding: 1.75rem;">
+    <h1>{% if object %}Editar plano de contribuição{% else %}Novo plano de contribuição{% endif %}</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="erros">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="campo">
+        {{ form.nome.label_tag }}
+        {{ form.nome }}
+        {% if form.nome.errors %}<div class="erros">{{ form.nome.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.descricao.label_tag }}
+        {{ form.descricao }}
+        {% if form.descricao.errors %}<div class="erros">{{ form.descricao.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.tipo_de_regra.label_tag }}
+        {{ form.tipo_de_regra }}
+        {% if form.tipo_de_regra.errors %}<div class="erros">{{ form.tipo_de_regra.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.valor.label_tag }}
+        {{ form.valor }}
+        {% if form.valor.errors %}<div class="erros">{{ form.valor.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.dia_de_vencimento.label_tag }}
+        {{ form.dia_de_vencimento }}
+        {% if form.dia_de_vencimento.errors %}<div class="erros">{{ form.dia_de_vencimento.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.competencia_unica.label_tag }}
+        {{ form.competencia_unica }}
+        {% if form.competencia_unica.help_text %}<div class="ajuda">{{ form.competencia_unica.help_text }}</div>{% endif %}
+        {% if form.competencia_unica.errors %}<div class="erros">{{ form.competencia_unica.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo-checkbox">
+        {{ form.ativo }}
+        {{ form.ativo.label_tag }}
+      </div>
+
+      <div class="acoes">
+        <button type="submit" class="botao botao--primario">Salvar</button>
+        <a href="{% url 'painel:inicio' %}?aba=planos" class="botao botao--outline">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

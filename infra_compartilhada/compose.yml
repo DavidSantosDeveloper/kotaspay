@@ -1,0 +1,318 @@
+name: ${COMPOSE_PROJECT_NAME:-kotaspay}
+
+x-django-env: &django-env
+  DEBUG: "False"
+  SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https
+  SECURE_SSL_REDIRECT: "True"
+  SESSION_COOKIE_SECURE: "True"
+  CSRF_COOKIE_SECURE: "True"
+  SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-31536000}
+  SECURE_HSTS_INCLUDE_SUBDOMAINS: "True"
+  USE_X_FORWARDED_HOST: "False"
+  EMAIL_HOST: ${EMAIL_HOST:-localhost}
+  EMAIL_PORT: ${EMAIL_PORT:-587}
+  EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+  EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+  EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
+  EMAIL_REMETENTE_PADRAO: ${EMAIL_REMETENTE_PADRAO:-contato@kotaspay.com}
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB_ADMIN:-postgres}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-kotaspay_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?configure POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_INSTITUCIONAL_DB: ${POSTGRES_DB_INSTITUCIONAL:-kotaspay_site}
+      POSTGRES_INSTITUCIONAL_USER: ${POSTGRES_USER_INSTITUCIONAL:-kotaspay_site}
+      POSTGRES_INSTITUCIONAL_PASSWORD: ${POSTGRES_PASSWORD_INSTITUCIONAL:?configure POSTGRES_PASSWORD_INSTITUCIONAL}
+      POSTGRES_ASSOCIACOES_DB: ${POSTGRES_DB_ASSOCIACOES:-kotaspay_plataforma}
+      POSTGRES_ASSOCIACOES_USER: ${POSTGRES_USER_ASSOCIACOES:-kotaspay_app}
+      POSTGRES_ASSOCIACOES_PASSWORD: ${POSTGRES_PASSWORD_ASSOCIACOES:?configure POSTGRES_PASSWORD_ASSOCIACOES}
+      POSTGRES_MIGRACOES_USER: ${POSTGRES_USER_MIGRACOES:-kotaspay_migracoes}
+      POSTGRES_MIGRACOES_PASSWORD: ${POSTGRES_PASSWORD_MIGRACOES:?configure POSTGRES_PASSWORD_MIGRACOES}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./scripts/criar_databases.sh:/docker-entrypoint-initdb.d/10-criar-databases.sh:ro
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-kotaspay_admin} -d ${POSTGRES_DB_ADMIN:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - broker
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333"]
+    volumes:
+      - seaweedfs_data:/data
+    networks:
+      - storage
+
+  preparar_buckets:
+    build:
+      context: ../site das associacoes e cooperativas
+      dockerfile: Dockerfile
+    entrypoint: ["python", "/infra/preparar_buckets.py"]
+    restart: "no"
+    depends_on:
+      - seaweedfs
+    environment:
+      SEAWEEDFS_ENDPOINT_URL: http://seaweedfs:8333
+      SEAWEEDFS_ACCESS_KEY_ID: ${SEAWEEDFS_ACCESS_KEY_ID:-kotaspay}
+      SEAWEEDFS_SECRET_ACCESS_KEY: ${SEAWEEDFS_SECRET_ACCESS_KEY:-kotaspay}
+      BUCKET_INSTITUCIONAL: ${BUCKET_INSTITUCIONAL:-kotaspay-publico}
+      BUCKET_ASSOCIACOES: ${BUCKET_ASSOCIACOES:-kotaspay-associacoes}
+    volumes:
+      - ./scripts/preparar_buckets.py:/infra/preparar_buckets.py:ro
+    networks:
+      - storage
+
+  institucional:
+    build:
+      context: ../kotaspay_site
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      preparar_buckets:
+        condition: service_completed_successfully
+    environment:
+      <<: *django-env
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_INSTITUCIONAL:-config.settings.producao}
+      FORCE_SCRIPT_NAME: ${FORCE_SCRIPT_NAME_INSTITUCIONAL:-}
+      STATIC_URL: ${STATIC_URL_INSTITUCIONAL:-/static/}
+      SECRET_KEY: ${SECRET_KEY_INSTITUCIONAL:?configure SECRET_KEY_INSTITUCIONAL}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS_INSTITUCIONAL:?configure ALLOWED_HOSTS_INSTITUCIONAL}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS_INSTITUCIONAL:?configure CSRF_TRUSTED_ORIGINS_INSTITUCIONAL}
+      DATABASE_URL: ${DATABASE_URL_INSTITUCIONAL:?configure DATABASE_URL_INSTITUCIONAL}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB_INSTITUCIONAL:-kotaspay_site}
+      POSTGRES_USER: ${POSTGRES_USER_INSTITUCIONAL:-kotaspay_site}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_INSTITUCIONAL:?configure POSTGRES_PASSWORD_INSTITUCIONAL}
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME_INSTITUCIONAL:-}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL_INSTITUCIONAL:-}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD_INSTITUCIONAL:-}
+      HABILITAR_ENVIO_EMAIL: ${HABILITAR_ENVIO_EMAIL:-False}
+      HABILITAR_REGISTRO_BANCO: ${HABILITAR_REGISTRO_BANCO:-True}
+      URL_BASE_PLATAFORMA_ASSOCIACOES: ${URL_BASE_PLATAFORMA_ASSOCIACOES:-}
+      WAGTAILADMIN_BASE_URL: ${WAGTAILADMIN_BASE_URL:-https://localhost}
+      USAR_STORAGE_S3_OU_SEAWEEDFS: "True"
+      SEAWEEDFS_ENDPOINT_URL: http://seaweedfs:8333
+      SEAWEEDFS_BUCKET_NAME: ${BUCKET_INSTITUCIONAL:-kotaspay-publico}
+      SEAWEEDFS_CUSTOM_DOMAIN: ${SEAWEEDFS_CUSTOM_DOMAIN_INSTITUCIONAL:?configure SEAWEEDFS_CUSTOM_DOMAIN_INSTITUCIONAL}
+      SEAWEEDFS_URL_PROTOCOL: "https:"
+      SEAWEEDFS_ACCESS_KEY_ID: ${SEAWEEDFS_ACCESS_KEY_ID:-kotaspay}
+      SEAWEEDFS_SECRET_ACCESS_KEY: ${SEAWEEDFS_SECRET_ACCESS_KEY:-kotaspay}
+      MEDIA_URL: ${MEDIA_URL_INSTITUCIONAL:-/files/institucional/}
+    volumes:
+      - static_institucional:/app/staticfiles
+    networks:
+      - edge
+      - database
+      - storage
+
+  associacoes:
+    build:
+      context: ../site das associacoes e cooperativas
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      preparar_buckets:
+        condition: service_completed_successfully
+    environment:
+      <<: *django-env
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_ASSOCIACOES:-config.settings.producao}
+      PLATFORM_SCRIPT_PREFIX: ${PLATFORM_SCRIPT_PREFIX:-}
+      STATIC_URL: ${STATIC_URL_ASSOCIACOES:-/static/}
+      SECRET_KEY: ${SECRET_KEY_ASSOCIACOES:?configure SECRET_KEY_ASSOCIACOES}
+      DOMINIO_BASE_DA_PLATAFORMA: ${DOMINIO_BASE_DA_PLATAFORMA:?configure DOMINIO_BASE_DA_PLATAFORMA}
+      DOMINIOS_PUBLICOS_ALTERNATIVOS: ${DOMINIOS_PUBLICOS_ALTERNATIVOS:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS_ASSOCIACOES:?configure ALLOWED_HOSTS_ASSOCIACOES}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS_ASSOCIACOES:?configure CSRF_TRUSTED_ORIGINS_ASSOCIACOES}
+      DATABASE_URL: ${DATABASE_URL_ASSOCIACOES:?configure DATABASE_URL_ASSOCIACOES}
+      DATABASE_URL_MIGRACOES: ${DATABASE_URL_MIGRACOES:?configure DATABASE_URL_MIGRACOES}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "False"
+      CONN_MAX_AGE: "0"
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB_ASSOCIACOES:-kotaspay_plataforma}
+      POSTGRES_USER: ${POSTGRES_USER_ASSOCIACOES:-kotaspay_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_ASSOCIACOES:?configure POSTGRES_PASSWORD_ASSOCIACOES}
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME_ASSOCIACOES:-}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL_ASSOCIACOES:-}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD_ASSOCIACOES:-}
+      HABILITAR_ENVIO_EMAIL: ${HABILITAR_ENVIO_EMAIL:-False}
+      DIAS_DE_VALIDADE_DA_DEMONSTRACAO: ${DIAS_DE_VALIDADE_DA_DEMONSTRACAO:-14}
+      URL_DO_SITE_INSTITUCIONAL: ${URL_DO_SITE_INSTITUCIONAL:-https://kotaspay.com}
+      USAR_STORAGE_S3_OU_SEAWEEDFS: "True"
+      SEAWEEDFS_ENDPOINT_URL: http://seaweedfs:8333
+      SEAWEEDFS_BUCKET_NAME: ${BUCKET_ASSOCIACOES:-kotaspay-associacoes}
+      SEAWEEDFS_CUSTOM_DOMAIN: ${SEAWEEDFS_CUSTOM_DOMAIN_ASSOCIACOES:?configure SEAWEEDFS_CUSTOM_DOMAIN_ASSOCIACOES}
+      SEAWEEDFS_URL_PROTOCOL: "https:"
+      SEAWEEDFS_ACCESS_KEY_ID: ${SEAWEEDFS_ACCESS_KEY_ID:-kotaspay}
+      SEAWEEDFS_SECRET_ACCESS_KEY: ${SEAWEEDFS_SECRET_ACCESS_KEY:-kotaspay}
+      EXECUTAR_MIGRACOES_NO_START: ${EXECUTAR_MIGRACOES_NO_START:-False}
+    volumes:
+      - static_associacoes:/app/staticfiles
+    networks:
+      - edge
+      - database
+      - storage
+      - broker
+
+  worker:
+    build:
+      context: ../site das associacoes e cooperativas
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    entrypoint: ["/app/entrypoint.sh"]
+    command: ["celery", "-A", "config", "worker", "-Q", "celery", "--loglevel=INFO", "--concurrency=2"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *django-env
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_ASSOCIACOES:-config.settings.producao}
+      PLATFORM_SCRIPT_PREFIX: ${PLATFORM_SCRIPT_PREFIX:-}
+      STATIC_URL: ${STATIC_URL_ASSOCIACOES:-/static/}
+      SECRET_KEY: ${SECRET_KEY_ASSOCIACOES:?configure SECRET_KEY_ASSOCIACOES}
+      DOMINIO_BASE_DA_PLATAFORMA: ${DOMINIO_BASE_DA_PLATAFORMA:?configure DOMINIO_BASE_DA_PLATAFORMA}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS_ASSOCIACOES:?configure ALLOWED_HOSTS_ASSOCIACOES}
+      DATABASE_URL: ${DATABASE_URL_ASSOCIACOES:?configure DATABASE_URL_ASSOCIACOES}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "False"
+      CONN_MAX_AGE: "0"
+    networks:
+      - database
+      - broker
+
+  worker_provisionamento:
+    build:
+      context: ../site das associacoes e cooperativas
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    entrypoint: ["/app/entrypoint.sh"]
+    command: ["celery", "-A", "config", "worker", "-Q", "provisionamento", "--loglevel=INFO", "--concurrency=1"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *django-env
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_ASSOCIACOES:-config.settings.producao}
+      PLATFORM_SCRIPT_PREFIX: ${PLATFORM_SCRIPT_PREFIX:-}
+      STATIC_URL: ${STATIC_URL_ASSOCIACOES:-/static/}
+      SECRET_KEY: ${SECRET_KEY_ASSOCIACOES:?configure SECRET_KEY_ASSOCIACOES}
+      DOMINIO_BASE_DA_PLATAFORMA: ${DOMINIO_BASE_DA_PLATAFORMA:?configure DOMINIO_BASE_DA_PLATAFORMA}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS_ASSOCIACOES:?configure ALLOWED_HOSTS_ASSOCIACOES}
+      DATABASE_URL: ${DATABASE_URL_MIGRACOES:?configure DATABASE_URL_MIGRACOES}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "False"
+      CONN_MAX_AGE: "0"
+    networks:
+      - database
+      - broker
+
+  beat:
+    build:
+      context: ../site das associacoes e cooperativas
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    entrypoint: ["/app/entrypoint.sh"]
+    command: ["celery", "-A", "config", "beat", "--loglevel=INFO"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *django-env
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_ASSOCIACOES:-config.settings.producao}
+      PLATFORM_SCRIPT_PREFIX: ${PLATFORM_SCRIPT_PREFIX:-}
+      STATIC_URL: ${STATIC_URL_ASSOCIACOES:-/static/}
+      SECRET_KEY: ${SECRET_KEY_ASSOCIACOES:?configure SECRET_KEY_ASSOCIACOES}
+      DOMINIO_BASE_DA_PLATAFORMA: ${DOMINIO_BASE_DA_PLATAFORMA:?configure DOMINIO_BASE_DA_PLATAFORMA}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS_ASSOCIACOES:?configure ALLOWED_HOSTS_ASSOCIACOES}
+      DATABASE_URL: ${DATABASE_URL_ASSOCIACOES:?configure DATABASE_URL_ASSOCIACOES}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "False"
+      CONN_MAX_AGE: "0"
+    networks:
+      - database
+      - broker
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      - institucional
+      - associacoes
+    environment:
+      PATH_PREFIX: ${PATH_PREFIX:-}
+      APP_PREFIX: ${APP_PREFIX:-/app}
+      REDIRECT_PORT: ${REDIRECT_PORT:-}
+      DOMAIN_INSTITUCIONAL: ${DOMAIN_INSTITUCIONAL:?configure DOMAIN_INSTITUCIONAL}
+      DOMAIN_INSTITUCIONAL_WWW: ${DOMAIN_INSTITUCIONAL_WWW:?configure DOMAIN_INSTITUCIONAL_WWW}
+      DOMAIN_INSTITUCIONAL_BR: ${DOMAIN_INSTITUCIONAL_BR:?configure DOMAIN_INSTITUCIONAL_BR}
+      DOMAIN_INSTITUCIONAL_WWW_BR: ${DOMAIN_INSTITUCIONAL_WWW_BR:?configure DOMAIN_INSTITUCIONAL_WWW_BR}
+      DOMAIN_ASSOCIACOES: ${DOMAIN_ASSOCIACOES:?configure DOMAIN_ASSOCIACOES}
+      DOMAIN_ASSOCIACOES_WILDCARD: ${DOMAIN_ASSOCIACOES_WILDCARD:?configure DOMAIN_ASSOCIACOES_WILDCARD}
+      DOMAIN_ASSOCIACOES_BR: ${DOMAIN_ASSOCIACOES_BR:?configure DOMAIN_ASSOCIACOES_BR}
+      DOMAIN_ASSOCIACOES_WILDCARD_BR: ${DOMAIN_ASSOCIACOES_WILDCARD_BR:?configure DOMAIN_ASSOCIACOES_WILDCARD_BR}
+      BUCKET_INSTITUCIONAL: ${BUCKET_INSTITUCIONAL:-kotaspay-publico}
+      BUCKET_ASSOCIACOES: ${BUCKET_ASSOCIACOES:-kotaspay-associacoes}
+      NGINX_ENVSUBST_FILTER: "^(PATH_PREFIX|APP_PREFIX|REDIRECT_PORT|DOMAIN_INSTITUCIONAL|DOMAIN_INSTITUCIONAL_WWW|DOMAIN_INSTITUCIONAL_BR|DOMAIN_INSTITUCIONAL_WWW_BR|DOMAIN_ASSOCIACOES|DOMAIN_ASSOCIACOES_WILDCARD|DOMAIN_ASSOCIACOES_BR|DOMAIN_ASSOCIACOES_WILDCARD_BR|BUCKET_INSTITUCIONAL|BUCKET_ASSOCIACOES)$"
+    ports:
+      - "${PORT_BIND_ADDRESS:-0.0.0.0}:${PORTA_HTTP:-80}:80"
+      - "${PORT_BIND_ADDRESS:-0.0.0.0}:${PORTA_HTTPS:-443}:443"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs:/etc/nginx/certs:ro
+      - static_institucional:/srv/static/institucional:ro
+      - static_associacoes:/srv/static/associacoes:ro
+    networks:
+      - edge
+      - storage
+
+volumes:
+  postgres_data:
+  redis_data:
+  seaweedfs_data:
+  static_institucional:
+  static_associacoes:
+
+networks:
+  edge:
+  database:
+    internal: true
+  storage:
+  broker:
+    internal: true

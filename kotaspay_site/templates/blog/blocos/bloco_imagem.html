@@ -1,0 +1,19 @@
+{% load wagtailimages_tags %}
+{% if value.imagem %}
+<figure class="bloco-imagem-blog bloco-imagem--{{ value.tamanho }}" style="margin: 2.5rem 0; {% if value.tamanho == 'esquerda' %}float: left; margin: 0.5rem 2rem 1.5rem 0; max-width: 45%;{% elif value.tamanho == 'direita' %}float: right; margin: 0.5rem 0 1.5rem 2rem; max-width: 45%;{% elif value.tamanho == 'tela_cheia' %}width: 100vw; position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; text-align: center;{% elif value.tamanho == 'larga' %}max-width: 110%; margin-left: -5%; text-align: center;{% else %}text-align: center;{% endif %}">
+  {% if value.tamanho == 'tela_cheia' %}
+    {% image value.imagem width-1920 as img_render %}
+  {% elif value.tamanho == 'larga' %}
+    {% image value.imagem width-1400 as img_render %}
+  {% else %}
+    {% image value.imagem width-900 as img_render %}
+  {% endif %}
+  <img src="{{ img_render.url }}" width="{{ img_render.width }}" height="{{ img_render.height }}" alt="{% if value.legenda %}{{ value.legenda }}{% elif value.imagem %}{{ value.imagem.title }}{% else %}Imagem KotasPay{% endif %}" style="max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 24px rgba(11, 31, 51, 0.08);" loading="lazy">
+  {% if value.legenda %}
+    <figcaption style="font-size: 0.88rem; color: #667085; margin-top: 0.5rem; font-style: italic; text-align: center;">
+      {{ value.legenda }}
+    </figcaption>
+  {% endif %}
+</figure>
+<div style="clear: both;"></div>
+{% endif %}

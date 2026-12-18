@@ -1,0 +1,8 @@
+<div class="bloco-alerta-blog bloco-alerta--{{ value.tipo }}" style="margin: 2rem 0; padding: 1.5rem 1.75rem; border-radius: 12px; border-left: 4px solid; {% if value.tipo == 'sucesso' %}background: #ECFDF5; border-color: #10B981; color: #065F46;{% elif value.tipo == 'atencao' %}background: #FFFBEB; border-color: #F59E0B; color: #92400E;{% else %}background: #EFF6FF; border-color: #3B82F6; color: #1E40AF;{% endif %}">
+  {% if value.titulo %}
+    <h4 style="margin-top: 0; margin-bottom: 0.5rem; font-size: 1.1rem; font-weight: 700;">{{ value.titulo }}</h4>
+  {% endif %}
+  <div style="font-size: 0.98rem; line-height: 1.6;">
+    {{ value.conteudo }}
+  </div>
+</div>

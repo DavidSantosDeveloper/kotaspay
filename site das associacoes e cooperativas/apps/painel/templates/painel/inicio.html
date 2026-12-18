@@ -1,0 +1,1225 @@
+{% extends "base.html" %}
+{% block titulo %}Gestão — {{ organizacao_atual.nome }}{% endblock %}
+{% block estilos %}
+<style>
+  .painel { max-width: 1100px; margin: 0 auto; }
+  .painel-header { margin-bottom: 0.5rem; }
+  .painel-header h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  .painel-header p { color: var(--kp-cinza-subtitulo, #64748b); margin: 0; }
+
+  /* Grade de KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem 1.25rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); transition: transform 0.15s ease, box-shadow 0.15s ease; display: flex; flex-direction: column; justify-content: space-between; }
+  .kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07); }
+  .kpi__topo { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; margin-bottom: 0.6rem; }
+  .kpi__rotulo { font-size: 0.76rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.3; }
+  .kpi__icone { width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f1f5f9; color: #475569; }
+  .kpi__icone svg { width: 18px; height: 18px; stroke-width: 2; }
+  .kpi__valor { font-size: 1.6rem; font-weight: 800; color: #0f172a; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi__detalhe { font-size: 0.81rem; color: #64748b; margin-top: 0.55rem; padding-top: 0.5rem; border-top: 1px solid #f1f5f9; line-height: 1.35; }
+  .kpi__detalhe strong { color: #334155; font-weight: 600; }
+  .kpi--destaque { border-left: 4px solid var(--kp-verde-esmeralda, #059669); }
+  .kpi--destaque .kpi__icone { background: #dcfce7; color: #059669; }
+  .kpi--destaque .kpi__valor { color: #065f46; }
+  .kpi--alerta { border-left: 4px solid #dc2626; }
+  .kpi--alerta .kpi__icone { background: #fee2e2; color: #dc2626; }
+  .kpi--alerta .kpi__valor { color: #991b1b; }
+  .kpi--atencao { border-left: 4px solid #d97706; }
+  .kpi--atencao .kpi__icone { background: #fef3c7; color: #d97706; }
+  .kpi--atencao .kpi__valor { color: #92400e; }
+  .kpi--info { border-left: 4px solid var(--kp-azul-petroleo, #0369a1); }
+  .kpi--info .kpi__icone { background: #e0f2fe; color: #0369a1; }
+
+  /* Blocos / tabelas */
+  .bloco { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .bloco h2 { font-size: 1.1rem; margin: 0 0 1rem; }
+  .bloco-vazio { color: #94a3b8; font-style: italic; }
+  .tabela { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .tabela th { font-size: 0.78rem; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; padding: 0.5rem 0.6rem; border-bottom: 2px solid #e2e8f0; }
+  .tabela td { padding: 0.55rem 0.6rem; border-bottom: 1px solid #f1f5f9; }
+  .tabela-responsiva { overflow-x: auto; }
+  .credito { color: #059669; font-weight: 600; }
+  .debito { color: #dc2626; font-weight: 600; }
+  .badge { display: inline-block; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 600; }
+  .badge--verde { background: #dcfce7; color: #166534; }
+  .badge--vermelho { background: #fee2e2; color: #991b1b; }
+  .badge--cinza { background: #f1f5f9; color: #475569; }
+  .grade-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 768px) { .grade-dupla { grid-template-columns: 1fr; } }
+
+  /* Filtro por plano */
+  .filtro-plano { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+  .filtro-plano form { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .filtro-plano label { font-size: 0.88rem; font-weight: 600; color: #334155; white-space: nowrap; }
+  .filtro-plano select { padding: 0.45rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; min-width: 220px; background: #f8fafc; cursor: pointer; }
+  .filtro-plano select:focus { outline: 2px solid var(--kp-azul-petroleo, #0369a1); border-color: transparent; }
+  .filtro-limpar { font-size: 0.82rem; color: #dc2626; text-decoration: none; white-space: nowrap; }
+  .filtro-limpar:hover { text-decoration: underline; }
+  .filtro-ativo { font-size: 0.82rem; color: var(--kp-azul-petroleo, #0369a1); margin: 0.5rem 0 0; }
+
+  /* Abas de navegação */
+  .abas { display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin: 1.25rem 0 1.5rem; }
+  .aba { padding: 0.65rem 1.25rem; font-size: 0.95rem; font-weight: 600; color: #64748b; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: color 0.15s, border-color 0.15s; }
+  .aba:hover { color: #0f172a; }
+  .aba--ativa { color: var(--kp-azul-petroleo, #0369a1); border-bottom-color: var(--kp-azul-petroleo, #0369a1); }
+
+  /* Pesquisa avançada e ações de CRUD */
+  .pesquisa-avancada { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: 1.5rem; }
+  .pesquisa-avancada__grade { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; gap: 0.75rem; align-items: end; }
+  @media (max-width: 900px) { .pesquisa-avancada__grade { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .pesquisa-avancada__grade { grid-template-columns: 1fr; } }
+  .pesquisa-avancada label { display: block; font-size: 0.78rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; }
+  .pesquisa-avancada input, .pesquisa-avancada select { width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; box-sizing: border-box; background: #f8fafc; }
+  .bloco-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .bloco-topo h2 { margin: 0; }
+  .acoes-linha { display: flex; gap: 0.5rem; justify-content: flex-end; }
+  .link-acao { font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 0.25rem 0.55rem; border-radius: 6px; }
+  .link-acao--editar { color: #0369a1; background: #e0f2fe; }
+  /* Botão voltar */
+  .painel__voltar { margin-bottom: 1.5rem; }
+  .link-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--kp-cinza-subtitulo, #64748b);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .link-voltar:hover { color: var(--kp-azul-petroleo, #0369a1); }
+  .link-voltar svg { transition: transform 0.2s; }
+  .link-voltar:hover svg { transform: translateX(-3px); }
+</style>
+{% endblock %}
+{% block conteudo %}
+<section class="secao painel">
+  <div class="painel__voltar">
+    <a href="{% url 'painel:pagina_publica' %}" class="link-voltar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Ir para a página da {{ rotulo_entidade|lower }}
+    </a>
+  </div>
+
+  <div class="painel-header">
+    <h1>{{ organizacao_atual.nome }}</h1>
+    <p>Competência {{ competencia_atual|date:"m/Y" }} · Painel de gestão</p>
+  </div>
+
+  {# ══════ ABAS DE NAVEGAÇÃO ══════ #}
+  <nav class="abas" aria-label="Seções do painel">
+    <a href="?aba=gestao{% if plano_selecionado %}&plano={{ plano_selecionado.pk }}{% endif %}" class="aba {% if aba_ativa == 'gestao' %}aba--ativa{% endif %}">
+      Gestão
+    </a>
+    <a href="?aba=membros" class="aba {% if aba_ativa == 'membros' %}aba--ativa{% endif %}">
+      {{ rotulo_membro }} ({{ total_membros }})
+    </a>
+    <a href="?aba=planos" class="aba {% if aba_ativa == 'planos' %}aba--ativa{% endif %}">
+      Planos de contribuição ({{ todos_planos_crud|length }})
+    </a>
+  </nav>
+
+  {% if aba_ativa == 'gestao' %}
+  {# ══════ FILTRO POR PLANO ══════ #}
+  <div class="filtro-plano">
+    <form method="get" action="">
+      <label for="plano">Filtrar por plano:</label>
+      <select name="plano" id="plano" onchange="this.form.submit()">
+        <option value="">Todos os planos</option>
+        {% for plano in todos_os_planos %}
+        <option value="{{ plano.pk }}" {% if plano_selecionado and plano.pk == plano_selecionado.pk %}selected{% endif %}>
+          {{ plano.nome }} (R$ {{ plano.valor }})
+        </option>
+        {% endfor %}
+      </select>
+      {% if plano_selecionado %}
+      <a href="?" class="filtro-limpar">✕ Limpar filtro</a>
+      {% endif %}
+    </form>
+    {% if plano_selecionado %}
+    <p class="filtro-ativo">Exibindo dados filtrados pelo plano <strong>{{ plano_selecionado.nome }}</strong></p>
+    {% endif %}
+  </div>
+
+  {# ══════ KPIs PRINCIPAIS ══════ #}
+  <div class="kpis">
+    <div class="kpi kpi--info">
+      <div class="kpi__topo">
+        <div class="kpi__rotulo">{{ rotulo_membro }} ativos</div>
+        <span class="kpi__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+      </div>
+      <div class="kpi__valor">{{ ativos }}</div>
+      <div class="kpi__detalhe"><strong>{{ inativos }}</strong> inativo{{ inativos|pluralize:"s" }} · <strong>{{ total_membros }}</strong> total</div>
+    </div>
+
+    <div class="kpi kpi--destaque">
+      <div class="kpi__topo">
+        <div class="kpi__rotulo">Receita do mês</div>
+        <span class="kpi__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </span>
+      </div>
+      <div class="kpi__valor">R$ {{ receita_recebida }}</div>
+      <div class="kpi__detalhe">Previsto: <strong>R$ {{ receita_prevista }}</strong></div>
+    </div>
+
+    <div class="kpi kpi--destaque">
+      <div class="kpi__topo">
+        <div class="kpi__rotulo">Adimplência</div>
+        <span class="kpi__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </span>
+      </div>
+      <div class="kpi__valor">{{ taxa_adimplencia }}%</div>
+      <div class="kpi__detalhe"><strong>{{ contribuicoes_em_aberto }}</strong> em aberto (<strong>R$ {{ valor_em_aberto }}</strong>)</div>
+    </div>
+
+    <div class="kpi kpi--alerta">
+      <div class="kpi__topo">
+        <div class="kpi__rotulo">Inadimplência</div>
+        <span class="kpi__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </span>
+      </div>
+      <div class="kpi__valor">{{ qtd_inadimplentes }} {{ rotulo_membro_singular|lower }}{{ qtd_inadimplentes|pluralize:"s" }}</div>
+      <div class="kpi__detalhe"><strong>{{ taxa_inadimplencia }}%</strong> da base · <strong>{{ contribuicoes_vencidas }}</strong> vencida{{ contribuicoes_vencidas|pluralize:"s" }}</div>
+    </div>
+
+    <div class="kpi kpi--atencao">
+      <div class="kpi__topo">
+        <div class="kpi__rotulo">Valor em atraso</div>
+        <span class="kpi__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+      </div>
+      <div class="kpi__valor">R$ {{ valor_vencido }}</div>
+      <div class="kpi__detalhe">Cobranças com <strong>vencimento expirado</strong></div>
+    </div>
+
+    {% comment %} 
+    <div class="kpi">
+      <div class="kpi__rotulo">Saldo geral (ledger)</div>
+      <div class="kpi__valor">R$ {{ saldo }}</div>
+      <div class="kpi__detalhe">Receita total acumulada: R$ {{ receita_total }}</div>
+    </div>
+    {% endcomment %}
+  </div>
+
+  {# ══════ GRÁFICOS DE GESTÃO ══════ #}
+  <div class="bloco" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+      <h2 style="margin: 0;">Distribuição temporal das receitas</h2>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+        <select id="filtroPeriodoReceita" aria-label="Período" style="padding: 0.35rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; background: #f8fafc;">
+          <option value="3">Últimos 3 meses</option>
+          <option value="6" selected>Últimos 6 meses</option>
+          <option value="12">Últimos 12 meses</option>
+        </select>
+        <select id="filtroSituacaoReceita" aria-label="Situação" style="padding: 0.35rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; background: #f8fafc;">
+          <option value="todas">Todas as situações</option>
+          <option value="esperado">Esperado (previsto)</option>
+          <option value="recebido">Recebido (pago)</option>
+          <option value="em_aberto">Em aberto (no prazo)</option>
+          <option value="pendencias">Pendências (vencidas)</option>
+        </select>
+        <select id="filtroEstatisticaReceita" aria-label="Linha de referência estatística" style="padding: 0.35rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; background: #f8fafc;">
+          <option value="nenhuma" selected>Sem linha estatística</option>
+          <option value="media">Linha: Média</option>
+          <option value="mediana">Linha: Mediana</option>
+          <option value="max">Linha: Máximo</option>
+          <option value="min">Linha: Mínimo</option>
+        </select>
+      </div>
+    </div>
+    <div style="position: relative; height: 280px;">
+      <canvas id="graficoReceita"></canvas>
+    </div>
+    <div id="resumoEstatisticoReceita" style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #f1f5f9; font-size: 0.85rem; color: #475569;">
+      <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+          <span>Máximo: <strong id="statMax">R$ 0,00</strong></span>
+          <span>Mínimo: <strong id="statMin">R$ 0,00</strong></span>
+          <span>Média: <strong id="statMedia">R$ 0,00</strong></span>
+        </div>
+        <button type="button" id="btnAbrirModalDiagnostico" class="link-acao link-acao--editar" style="border: none; cursor: pointer;">Ver mais detalhes do diagnóstico</button>
+      </div>
+      <div id="resumoProporcaoPrevisto" style="display: flex; gap: 1.25rem; flex-wrap: wrap; margin-top: 0.55rem; font-size: 0.83rem; color: #475569;">
+        <span>Previsto no período: <strong id="propPrevisto">R$ 0,00</strong></span>
+        <span style="color: #059669;">Recebido: <strong id="propRecebidoPct">0,0%</strong></span>
+        <span style="color: #0369a1;">Em aberto: <strong id="propAbertoPct">0,0%</strong></span>
+        <span style="color: #dc2626;">Pendências: <strong id="propPendenciasPct">0,0%</strong></span>
+      </div>
+      <p id="statInterpretacao" style="margin: 0.65rem 0 0; padding: 0.6rem 0.85rem; background: #f8fafc; border-left: 3px solid var(--kp-azul-petroleo, #0369a1); border-radius: 6px; color: #1e293b; font-size: 0.86rem;"></p>
+    </div>
+  </div>
+
+  <dialog id="modalDiagnosticoReceita" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.5rem; max-width: 620px; width: 92vw; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem;">
+      <h2 style="margin: 0; font-size: 1.15rem;">Diagnóstico do histórico financeiro</h2>
+      <button type="button" id="btnFecharModalDiagnostico" aria-label="Fechar modal" style="border: none; background: #f1f5f9; border-radius: 6px; padding: 0.35rem 0.65rem; cursor: pointer; font-weight: 600;">✕</button>
+    </div>
+    <div style="font-size: 0.92rem; color: #1e293b; line-height: 1.55;">
+      <p id="diagnosticoExplicacao" style="margin: 0 0 0.9rem;"></p>
+      <div style="padding: 0.75rem 1rem; background: #f0f9ff; border-left: 4px solid var(--kp-azul-petroleo, #0369a1); border-radius: 6px; margin-bottom: 1.1rem;">
+        <strong style="display: block; margin-bottom: 0.25rem; color: #0369a1;">Medida recomendada para o negócio</strong>
+        <span id="diagnosticoMedida"></span>
+      </div>
+      <div style="padding-top: 0.75rem; border-top: 1px solid #e2e8f0; font-size: 0.82rem; color: #64748b; display: flex; gap: 1.25rem; flex-wrap: wrap;">
+        <span>Mediana: <strong id="statMediana" style="color: #334155;">R$ 0,00</strong></span>
+        <span>Desvio padrão: <strong id="statDesvio" style="color: #334155;">R$ 0,00</strong></span>
+        <span>Variância: <strong id="statVariancia" style="color: #334155;">0,00</strong></span>
+        <span>CV: <strong id="statCV" style="color: #334155;">0,0%</strong></span>
+      </div>
+
+      <details style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0;">
+        <summary style="cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #334155; user-select: none;">Como interpretamos esses números?</summary>
+        <p style="margin: 0.75rem 0 0.5rem; font-size: 0.82rem; color: #475569; line-height: 1.5;">
+          O diagnóstico usa o <strong>coeficiente de variação (CV)</strong> — a razão entre o desvio padrão e a média das receitas no período selecionado — para classificar a estabilidade financeira da organização em três faixas:
+        </p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 0.5rem;">
+          <thead>
+            <tr style="background: #f8fafc;">
+              <th style="text-align: left; padding: 0.45rem 0.6rem; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">Faixa de CV</th>
+              <th style="text-align: left; padding: 0.45rem 0.6rem; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">Diagnóstico</th>
+              <th style="text-align: left; padding: 0.45rem 0.6rem; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">Medida recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9;"><span style="display: inline-block; width: 10px; height: 10px; background: #059669; border-radius: 50%; margin-right: 0.3rem;"></span><strong>≤ 15%</strong></td>
+              <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9;">Receita estável e previsível</td>
+              <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9;">Cenário seguro para investir e assumir custos fixos</td>
+            </tr>
+            <tr>
+              <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9;"><span style="display: inline-block; width: 10px; height: 10px; background: #f59e0b; border-radius: 50%; margin-right: 0.3rem;"></span><strong>≤ 35%</strong></td>
+              <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9;">Oscilação moderada</td>
+              <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9;">Manter reserva de caixa de 1 a 2 meses de despesas</td>
+            </tr>
+            <tr>
+              <td style="padding: 0.45rem 0.6rem;"><span style="display: inline-block; width: 10px; height: 10px; background: #dc2626; border-radius: 50%; margin-right: 0.3rem;"></span><strong>&gt; 35%</strong></td>
+              <td style="padding: 0.45rem 0.6rem;">Alta volatilidade</td>
+              <td style="padding: 0.45rem 0.6rem;">Priorizar cobrança ativa e evitar novos custos fixos</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="margin: 0.5rem 0 0; font-size: 0.78rem; color: #94a3b8; line-height: 1.45;">
+          <strong>CV = desvio padrão ÷ média × 100.</strong> Quanto menor o CV, mais uniforme é a receita mês a mês. Os valores mudam conforme o período e a situação selecionados nos filtros acima do gráfico.
+        </p>
+      </details>
+    </div>
+  </dialog>
+
+  <div class="grade-dupla" style="margin-bottom: 1.5rem;">
+    <div class="bloco" style="margin-bottom: 0; grid-column: 1 / -1;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <h2 style="margin: 0;">Situação das contribuições</h2>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <select id="filtroPlanoSituacao" aria-label="Filtrar situação das contribuições por plano" style="padding: 0.3rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; background: #f8fafc;">
+            <option value="todos">Todos os planos</option>
+            {% for plano in todos_os_planos %}
+            <option value="{{ plano.pk }}" {% if plano_selecionado and plano.pk == plano_selecionado.pk %}selected{% endif %}>{{ plano.nome }}</option>
+            {% endfor %}
+          </select>
+          <button type="button" id="btnAbrirModalSituacao" class="link-acao link-acao--editar" style="border: none; cursor: pointer;">Ver relação completa</button>
+        </div>
+      </div>
+      <div style="position: relative; height: 240px;">
+        <canvas id="graficoSituacao"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="modalSituacaoPlanos" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.5rem; max-width: 880px; width: 94vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem;">
+      <h2 style="margin: 0; font-size: 1.15rem;">Situação das contribuições por plano</h2>
+      <button type="button" id="btnFecharModalSituacao" aria-label="Fechar modal" style="border: none; background: #f1f5f9; border-radius: 6px; padding: 0.35rem 0.65rem; cursor: pointer; font-weight: 600;">✕</button>
+    </div>
+
+    {# ── Tipo de gráfico ── #}
+    <div style="display: flex; gap: 0.4rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
+      <button type="button" class="modal-sit-tipo" data-tipo="pizza" style="border: 1px solid #cbd5e1; background: #0369a1; color: #fff; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">🥧 Pizza</button>
+      <button type="button" class="modal-sit-tipo" data-tipo="barras" style="border: 1px solid #cbd5e1; background: #f1f5f9; color: #475569; font-weight: 500; padding: 0.4rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">📊 Barras</button>
+      <button type="button" class="modal-sit-tipo" data-tipo="linha" style="border: 1px solid #cbd5e1; background: #f1f5f9; color: #475569; font-weight: 500; padding: 0.4rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">📈 Linha temporal</button>
+    </div>
+
+    {# ── Checkboxes de planos ── #}
+    <div id="checkboxesPlanosModal" style="display: flex; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 1rem; padding: 0.75rem 1rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+      <label style="cursor: pointer; white-space: nowrap;"><input type="checkbox" id="cbTodosModal" checked style="margin-right: 0.3rem;"> <strong>Todos</strong></label>
+      {% for plano in todos_os_planos %}
+      <label style="cursor: pointer; white-space: nowrap;"><input type="checkbox" value="{{ plano.pk }}" checked class="cb-plano-modal" style="margin-right: 0.3rem;"> {{ plano.nome }}</label>
+      {% endfor %}
+    </div>
+
+    {# ── Gráfico ── #}
+    <div style="position: relative; height: 320px; margin-bottom: 1.25rem;">
+      <canvas id="graficoModalSituacao"></canvas>
+    </div>
+
+    {# ── Tabela detalhada (colapsável) ── #}
+    <details>
+      <summary style="cursor: pointer; font-size: 0.88rem; font-weight: 600; color: #334155; user-select: none;">Ver tabela detalhada</summary>
+      <div class="tabela-responsiva" style="margin-top: 0.75rem;">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Plano</th>
+              <th>Total</th>
+              <th>Pagas</th>
+              <th>Em aberto (no prazo)</th>
+              <th>Vencidas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in relacao_situacao_planos %}
+            <tr>
+              <td><strong>{{ item.nome }}</strong></td>
+              <td>{{ item.total }}</td>
+              <td class="credito">{{ item.pagas_qtd }} ({{ item.pagas_pct }}%)</td>
+              <td>{{ item.a_vencer_qtd }} ({{ item.a_vencer_pct }}%)</td>
+              <td class="debito">{{ item.vencidas_qtd }} ({{ item.vencidas_pct }}%)</td>
+            </tr>
+            {% endfor %}
+            <tr style="background: #f8fafc; font-weight: 700;">
+              <td>{{ total_geral_situacao.nome }}</td>
+              <td>{{ total_geral_situacao.total }}</td>
+              <td class="credito">{{ total_geral_situacao.pagas_qtd }} ({{ total_geral_situacao.pagas_pct }}%)</td>
+              <td>{{ total_geral_situacao.a_vencer_qtd }} ({{ total_geral_situacao.a_vencer_pct }}%)</td>
+              <td class="debito">{{ total_geral_situacao.vencidas_qtd }} ({{ total_geral_situacao.vencidas_pct }}%)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </dialog>
+  {{ dados_graficos|json_script:"dados-graficos-painel" }}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    (function () {
+      const el = document.getElementById("dados-graficos-painel");
+      if (!el || typeof Chart === "undefined") return;
+      const dados = JSON.parse(el.textContent);
+
+      const formatarBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const calcularStats = (arr) => {
+        if (!arr.length) return { max: 0, min: 0, media: 0, mediana: 0, desvio: 0, variancia: 0 };
+        const ord = [...arr].sort((a, b) => a - b);
+        const soma = arr.reduce((acc, v) => acc + v, 0);
+        const media = soma / arr.length;
+        const meio = Math.floor(ord.length / 2);
+        const mediana = ord.length % 2 !== 0 ? ord[meio] : (ord[meio - 1] + ord[meio]) / 2;
+        const variancia = arr.reduce((acc, v) => acc + Math.pow(v - media, 2), 0) / arr.length;
+        const desvio = Math.sqrt(variancia);
+        return {
+          max: ord[ord.length - 1],
+          min: ord[0],
+          media: media,
+          mediana: mediana,
+          desvio: desvio,
+          variancia: variancia,
+        };
+      };
+
+      const interpretarNegocio = (stats) => {
+        if (stats.media <= 0) {
+          return {
+            resumo: "Ainda não há movimentação suficiente no período selecionado para avaliar a estabilidade financeira.",
+            explicacao: "Nos meses analisados não houve entradas suficientes para identificar um padrão de receita.",
+            medida: "Gere as cobranças da competência atual e acompanhe os primeiros pagamentos para formar histórico."
+          };
+        }
+        const cv = (stats.desvio / stats.media) * 100;
+        const cvFmt = cv.toFixed(1).replace(".", ",");
+        const difMediana = stats.mediana === 0
+          ? "A maioria dos meses ainda está zerada (mediana R$ 0,00), indicando que a receita está concentrada em poucos meses."
+          : `O valor típico mensal (mediana de ${formatarBRL(stats.mediana)}) está próximo da média (${formatarBRL(stats.media)}).`;
+
+        if (cv <= 15) {
+          return {
+            resumo: `Receita muito previsível e estável (oscilação de ±${cvFmt}% em torno da média).`,
+            explicacao: `O histórico financeiro mostra entradas constantes ao longo do período, com variação baixa (±${cvFmt}%). ${difMediana}`,
+            medida: "Cenário seguro para planejar investimentos, melhorias para os membros e assumir compromissos fixos."
+          };
+        }
+        if (cv <= 35) {
+          return {
+            resumo: `Oscilação moderada (±${cvFmt}% em torno da média) — recomenda-se manter reserva de caixa.`,
+            explicacao: `Há meses com entradas mais fortes e outros com queda perceptível (oscilação de ±${cvFmt}%). ${difMediana}`,
+            medida: "Mantenha uma reserva de caixa equivalente a 1 ou 2 meses de despesas e reforce lembretes de vencimento."
+          };
+        }
+        return {
+          resumo: `Alta volatilidade (±${cvFmt}% em relação à média) — atenção ao fluxo de caixa.`,
+          explicacao: `As entradas variam bastante de um mês para o outro (oscilação de ±${cvFmt}%), alternando picos e meses fracos. ${difMediana}`,
+          medida: "Priorize a cobrança ativa das pendências vencidas, incentive a adesão recorrente e evite novos custos fixos sem reserva."
+        };
+      };
+
+      let previstosPeriodoAtual = [];
+
+      const pluginPorcentagemBarras = {
+        id: "porcentagemBarras",
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          if (!previstosPeriodoAtual.length) return;
+
+          ctx.save();
+          ctx.font = "bold 10px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          chart.data.datasets.forEach((dataset, dsIndex) => {
+            if (dataset.type !== "bar" || dataset.ocultarPctBarra) return;
+            const meta = chart.getDatasetMeta(dsIndex);
+            if (!meta || meta.hidden) return;
+
+            meta.data.forEach((bar, i) => {
+              const valor = Number(dataset.data[i] || 0);
+              const previsto = Number(previstosPeriodoAtual[i] || 0);
+              if (valor <= 0 || previsto <= 0) return;
+
+              const pct = (valor / previsto) * 100;
+              const texto = pct >= 10
+                ? Math.round(pct) + "%"
+                : pct.toFixed(1).replace(".", ",") + "%";
+
+              const altura = Math.abs(bar.base - bar.y);
+              if (altura >= 18) {
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(texto, bar.x, bar.y + altura / 2);
+              } else {
+                ctx.fillStyle = "#334155";
+                ctx.fillText(texto, bar.x, bar.y - 7);
+              }
+            });
+          });
+
+          ctx.restore();
+        }
+      };
+
+      const graficoReceita = new Chart(document.getElementById("graficoReceita"), {
+        type: "bar",
+        data: { labels: [], datasets: [] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom" },
+            tooltip: {
+              callbacks: {
+                label(ctx) {
+                  const valor = Number(ctx.raw || 0);
+                  const previsto = Number(previstosPeriodoAtual[ctx.dataIndex] || 0);
+                  const base = `${ctx.dataset.label}: ${formatarBRL(valor)}`;
+                  if (ctx.dataset.ocultarPctBarra || ctx.dataset.ocultarPctTooltip || previsto <= 0) {
+                    return base;
+                  }
+                  const pct = ((valor / previsto) * 100).toFixed(1).replace(".", ",");
+                  return `${base} (${pct}% do previsto)`;
+                }
+              }
+            }
+          },
+          scales: { y: { beginAtZero: true } }
+        },
+        plugins: [pluginPorcentagemBarras]
+      });
+
+      const atualizarGraficoReceita = () => {
+        const qtdMeses = parseInt(document.getElementById("filtroPeriodoReceita").value, 10) || 6;
+        const situacao = document.getElementById("filtroSituacaoReceita").value;
+        const statTipo = document.getElementById("filtroEstatisticaReceita").value;
+
+        const inicio = Math.max(0, dados.meses.length - qtdMeses);
+        const labels = dados.meses.slice(inicio);
+        const esp = dados.esperado.slice(inicio);
+        const rec = dados.recebido.slice(inicio);
+        const aberto = dados.em_aberto.slice(inicio);
+        const pend = dados.pendencias.slice(inicio);
+        previstosPeriodoAtual = esp;
+
+        const somar = (arr) => arr.reduce((acc, v) => acc + Number(v || 0), 0);
+        const totalEsp = somar(esp);
+        const fmtPctPeriodo = (arr) => (totalEsp > 0 ? ((somar(arr) / totalEsp) * 100).toFixed(1).replace(".", ",") : "0,0") + "%";
+        document.getElementById("propPrevisto").textContent = formatarBRL(totalEsp);
+        document.getElementById("propRecebidoPct").textContent = fmtPctPeriodo(rec);
+        document.getElementById("propAbertoPct").textContent = fmtPctPeriodo(aberto);
+        document.getElementById("propPendenciasPct").textContent = fmtPctPeriodo(pend);
+
+        const datasets = [];
+        let serieRef = rec;
+
+        if (situacao === "todas") {
+          datasets.push(
+            { type: "line", label: "Esperado (R$)", data: esp, borderColor: "#64748b", backgroundColor: "#64748b", borderWidth: 2, tension: 0.25, fill: false, ocultarPctTooltip: true },
+            { type: "bar", label: "Recebido (R$)", data: rec, backgroundColor: "#059669", borderRadius: 4 },
+            { type: "bar", label: "Em aberto (R$)", data: aberto, backgroundColor: "#0369a1", borderRadius: 4 },
+            { type: "bar", label: "Pendências (R$)", data: pend, backgroundColor: "#dc2626", borderRadius: 4 }
+          );
+          serieRef = rec;
+        } else if (situacao === "esperado") {
+          datasets.push({ type: "bar", label: "Esperado (R$)", data: esp, backgroundColor: "#64748b", borderRadius: 6, ocultarPctBarra: true, ocultarPctTooltip: true });
+          serieRef = esp;
+        } else if (situacao === "recebido") {
+          datasets.push({ type: "bar", label: "Recebido (R$)", data: rec, backgroundColor: "#059669", borderRadius: 6 });
+          serieRef = rec;
+        } else if (situacao === "em_aberto") {
+          datasets.push({ type: "bar", label: "Em aberto (R$)", data: aberto, backgroundColor: "#0369a1", borderRadius: 6 });
+          serieRef = aberto;
+        } else if (situacao === "pendencias") {
+          datasets.push({ type: "bar", label: "Pendências (R$)", data: pend, backgroundColor: "#dc2626", borderRadius: 6 });
+          serieRef = pend;
+        }
+
+        const stats = calcularStats(serieRef);
+        document.getElementById("statMax").textContent = formatarBRL(stats.max);
+        document.getElementById("statMin").textContent = formatarBRL(stats.min);
+        document.getElementById("statMedia").textContent = formatarBRL(stats.media);
+        document.getElementById("statMediana").textContent = formatarBRL(stats.mediana);
+        document.getElementById("statDesvio").textContent = formatarBRL(stats.desvio);
+        document.getElementById("statVariancia").textContent = Number(stats.variancia || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const cvValor = stats.media > 0 ? ((stats.desvio / stats.media) * 100) : 0;
+        document.getElementById("statCV").textContent = cvValor.toFixed(1).replace(".", ",") + "%";
+        const diag = interpretarNegocio(stats);
+        document.getElementById("statInterpretacao").textContent = diag.resumo;
+        document.getElementById("diagnosticoExplicacao").textContent = diag.explicacao;
+        document.getElementById("diagnosticoMedida").textContent = diag.medida;
+
+        if (statTipo !== "nenhuma") {
+          const nomesStat = { media: "Média", mediana: "Mediana", max: "Máximo", min: "Mínimo" };
+          const valorLinha = stats[statTipo];
+          datasets.push({
+            type: "line",
+            label: nomesStat[statTipo] + " (" + formatarBRL(valorLinha) + ")",
+            data: labels.map(() => valorLinha),
+            borderColor: "#f59e0b",
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false,
+            ocultarPctTooltip: true
+          });
+        }
+
+        graficoReceita.data.labels = labels;
+        graficoReceita.data.datasets = datasets;
+        graficoReceita.update();
+      };
+
+      ["filtroPeriodoReceita", "filtroSituacaoReceita", "filtroEstatisticaReceita"].forEach((id) => {
+        const sel = document.getElementById(id);
+        if (sel) sel.addEventListener("change", atualizarGraficoReceita);
+      });
+      atualizarGraficoReceita();
+
+      const pluginPorcentagemPizza = {
+        id: "porcentagemPizza",
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const dataset = chart.data.datasets[0];
+          const meta = chart.getDatasetMeta(0);
+          if (!dataset || !meta || !meta.data.length) return;
+          const total = dataset.data.reduce((acc, v) => acc + Number(v || 0), 0);
+          if (total <= 0) return;
+
+          ctx.save();
+          ctx.font = "bold 12px Inter, sans-serif";
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          meta.data.forEach((arc, i) => {
+            if (!chart.getDataVisibility(i)) return;
+            const valor = Number(dataset.data[i] || 0);
+            const pct = (valor / total) * 100;
+            if (pct < 5) return;
+            const pos = arc.tooltipPosition();
+            ctx.fillText(pct.toFixed(1).replace(".", ",") + "%", pos.x, pos.y);
+          });
+          ctx.restore();
+        }
+      };
+
+      const opcoesGraficoPizza = () => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              generateLabels(chart) {
+                const base = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+                const dadosDs = chart.data.datasets[0]?.data || [];
+                const total = dadosDs.reduce((acc, v) => acc + Number(v || 0), 0);
+                return base.map((item, i) => {
+                  const valor = Number(dadosDs[i] || 0);
+                  const pct = total > 0 ? ((valor / total) * 100).toFixed(1).replace(".", ",") : "0,0";
+                  return { ...item, text: `${item.text}: ${valor} (${pct}%)` };
+                });
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label(ctx) {
+                const dadosDs = ctx.dataset.data || [];
+                const total = dadosDs.reduce((acc, v) => acc + Number(v || 0), 0);
+                const valor = Number(ctx.raw || 0);
+                const pct = total > 0 ? ((valor / total) * 100).toFixed(1).replace(".", ",") : "0,0";
+                return `${ctx.label}: ${valor} (${pct}%)`;
+              }
+            }
+          }
+        }
+      });
+
+      const graficoSituacao = new Chart(document.getElementById("graficoSituacao"), {
+        type: "doughnut",
+        data: {
+          labels: ["Pagas", "Em aberto (no prazo)", "Vencidas"],
+          datasets: [{
+            data: dados.distribuicao,
+            backgroundColor: ["#059669", "#0369a1", "#dc2626"],
+            borderWidth: 0
+          }]
+        },
+        options: opcoesGraficoPizza(),
+        plugins: [pluginPorcentagemPizza]
+      });
+
+      const selectSituacao = document.getElementById("filtroPlanoSituacao");
+      if (selectSituacao && dados.distribuicao_por_plano) {
+        selectSituacao.addEventListener("change", function () {
+          const chave = this.value;
+          const novaDist = dados.distribuicao_por_plano[chave] || dados.distribuicao;
+          graficoSituacao.data.datasets[0].data = novaDist;
+          graficoSituacao.update();
+        });
+      }
+
+      // ── Modal de situação das contribuições por plano (gráficos interativos) ──
+      const modalSit = document.getElementById("modalSituacaoPlanos");
+      const btnAbrirSit = document.getElementById("btnAbrirModalSituacao");
+      const btnFecharSit = document.getElementById("btnFecharModalSituacao");
+      if (modalSit && btnAbrirSit && btnFecharSit) {
+        const coresPlanos = ["#059669","#0369a1","#dc2626","#f59e0b","#8b5cf6","#ec4899","#14b8a6","#f97316","#6366f1","#84cc16"];
+        const coresSituacao = ["#059669","#0369a1","#dc2626"];
+        const labelsSituacao = ["Pagas","Em aberto (no prazo)","Vencidas"];
+        let graficoModalSit = null;
+        let tipoModalSit = "pizza";
+
+        const cbTodosModal = document.getElementById("cbTodosModal");
+        const cbsPlanoModal = modalSit.querySelectorAll(".cb-plano-modal");
+        const dist = dados.distribuicao_por_plano || {};
+        const temporal = dados.situacao_temporal_por_plano || {};
+
+        const getPlanosSelecionados = () => Array.from(cbsPlanoModal).filter(c => c.checked).map(c => c.value);
+
+        const atualizarGraficoModalSit = () => {
+          const canvas = document.getElementById("graficoModalSituacao");
+          if (!canvas) return;
+          const selecionados = getPlanosSelecionados();
+          if (graficoModalSit) { graficoModalSit.destroy(); graficoModalSit = null; }
+
+          if (tipoModalSit === "pizza") {
+            const totais = [0, 0, 0];
+            selecionados.forEach(id => { const d = dist[id]; if (d) { totais[0] += d[0]; totais[1] += d[1]; totais[2] += d[2]; } });
+            graficoModalSit = new Chart(canvas, {
+              type: "doughnut",
+              data: { labels: labelsSituacao, datasets: [{ data: totais, backgroundColor: coresSituacao, borderWidth: 0 }] },
+              options: opcoesGraficoPizza(),
+              plugins: [pluginPorcentagemPizza]
+            });
+
+          } else if (tipoModalSit === "barras") {
+            const labels = [];
+            const dsPagas = [], dsAberto = [], dsVencidas = [];
+            const totaisPorPlano = [];
+            let somaPagas = 0, somaAberto = 0, somaVencidas = 0;
+
+            selecionados.forEach(id => {
+              const d = dist[id]; const info = temporal[id];
+              if (d) {
+                const totPlano = d[0] + d[1] + d[2];
+                labels.push(`${info ? info.nome : "Plano " + id} (${totPlano})`);
+                dsPagas.push(d[0]); dsAberto.push(d[1]); dsVencidas.push(d[2]);
+                totaisPorPlano.push(totPlano);
+                somaPagas += d[0]; somaAberto += d[1]; somaVencidas += d[2];
+              }
+            });
+
+            const totalGeralBarras = somaPagas + somaAberto + somaVencidas;
+            const fmtPct = (v, tot) => (tot > 0 ? ((v / tot) * 100).toFixed(1).replace(".", ",") : "0,0") + "%";
+
+            const pluginBarrasSit = {
+              id: "barrasSitLabels",
+              afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                ctx.save();
+                ctx.font = "bold 10px Inter, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                chart.data.datasets.forEach((dataset, dsIndex) => {
+                  const meta = chart.getDatasetMeta(dsIndex);
+                  if (!meta || meta.hidden) return;
+                  meta.data.forEach((bar, i) => {
+                    const valor = Number(dataset.data[i] || 0);
+                    const totPlano = totaisPorPlano[i] || 0;
+                    if (valor <= 0 || totPlano <= 0) return;
+
+                    const pct = Math.round((valor / totPlano) * 100);
+                    const texto = `${valor} (${pct}%)`;
+                    const altura = Math.abs(bar.base - bar.y);
+                    const largura = bar.width || 24;
+                    const labelExibir = largura < 42 ? `${pct}%` : texto;
+
+                    if (altura >= 20) {
+                      ctx.fillStyle = "#ffffff";
+                      ctx.fillText(labelExibir, bar.x, bar.y + altura / 2);
+                    } else {
+                      ctx.fillStyle = "#334155";
+                      ctx.fillText(labelExibir, bar.x, bar.y - 7);
+                    }
+                  });
+                });
+                ctx.restore();
+              }
+            };
+
+            graficoModalSit = new Chart(canvas, {
+              type: "bar",
+              data: {
+                labels: labels,
+                datasets: [
+                  { label: `Pagas: ${somaPagas} (${fmtPct(somaPagas, totalGeralBarras)})`, data: dsPagas, backgroundColor: "#059669", borderRadius: 4 },
+                  { label: `Em aberto (no prazo): ${somaAberto} (${fmtPct(somaAberto, totalGeralBarras)})`, data: dsAberto, backgroundColor: "#0369a1", borderRadius: 4 },
+                  { label: `Vencidas: ${somaVencidas} (${fmtPct(somaVencidas, totalGeralBarras)})`, data: dsVencidas, backgroundColor: "#dc2626", borderRadius: 4 }
+                ]
+              },
+              options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                  legend: { position: "bottom" },
+                  tooltip: {
+                    callbacks: {
+                      label(ctx) {
+                        const valor = Number(ctx.raw || 0);
+                        const totPlano = totaisPorPlano[ctx.dataIndex] || 0;
+                        const nomeBase = ctx.dataset.label.split(":")[0];
+                        return `${nomeBase}: ${valor} (${fmtPct(valor, totPlano)} do plano)`;
+                      }
+                    }
+                  }
+                },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+              },
+              plugins: [pluginBarrasSit]
+            });
+
+          } else if (tipoModalSit === "linha") {
+            const datasets = [];
+            let idx = 0;
+            selecionados.forEach(id => {
+              const info = temporal[id];
+              if (info) {
+                const totais = info.pagas.map((v, i) => v + info.em_aberto[i] + info.vencidas[i]);
+                const somaTot = totais.reduce((a, b) => a + b, 0);
+                const somaPagas = info.pagas.reduce((a, b) => a + b, 0);
+                const pctPagas = somaTot > 0 ? ((somaPagas / somaTot) * 100).toFixed(1).replace(".", ",") : "0,0";
+                datasets.push({
+                  label: `${info.nome} (${somaTot} · ${pctPagas}% pagas)`,
+                  data: totais,
+                  _info: info,
+                  borderColor: coresPlanos[idx % coresPlanos.length],
+                  backgroundColor: coresPlanos[idx % coresPlanos.length],
+                  borderWidth: 2, tension: 0.3, fill: false, pointRadius: 3
+                });
+                idx++;
+              }
+            });
+            graficoModalSit = new Chart(canvas, {
+              type: "line",
+              data: { labels: dados.meses, datasets: datasets },
+              options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                  legend: { position: "bottom" },
+                  tooltip: {
+                    callbacks: {
+                      label(ctx) {
+                        const info = ctx.dataset._info;
+                        const i = ctx.dataIndex;
+                        const tot = Number(ctx.raw || 0);
+                        if (!info) return `${ctx.dataset.label}: ${tot}`;
+                        const p = info.pagas[i] || 0;
+                        const a = info.em_aberto[i] || 0;
+                        const v = info.vencidas[i] || 0;
+                        return `${info.nome}: ${tot} (${p} pagas · ${a} em aberto · ${v} vencidas)`;
+                      }
+                    }
+                  }
+                },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                interaction: { mode: "index", intersect: false }
+              }
+            });
+          }
+        };
+
+        // Alternância de tipo de gráfico
+        modalSit.querySelectorAll(".modal-sit-tipo").forEach(btn => {
+          btn.addEventListener("click", function () {
+            modalSit.querySelectorAll(".modal-sit-tipo").forEach(b => {
+              b.style.background = "#f1f5f9"; b.style.color = "#475569"; b.style.fontWeight = "500";
+            });
+            this.style.background = "#0369a1"; this.style.color = "#fff"; this.style.fontWeight = "600";
+            tipoModalSit = this.dataset.tipo;
+            atualizarGraficoModalSit();
+          });
+        });
+
+        // Checkboxes de planos
+        if (cbTodosModal) {
+          cbTodosModal.addEventListener("change", function () {
+            cbsPlanoModal.forEach(cb => { cb.checked = this.checked; });
+            atualizarGraficoModalSit();
+          });
+        }
+        cbsPlanoModal.forEach(cb => {
+          cb.addEventListener("change", function () {
+            if (cbTodosModal) cbTodosModal.checked = Array.from(cbsPlanoModal).every(c => c.checked);
+            atualizarGraficoModalSit();
+          });
+        });
+
+        // Abrir / fechar modal
+        btnAbrirSit.addEventListener("click", function () {
+          modalSit.showModal();
+          setTimeout(atualizarGraficoModalSit, 50);
+        });
+        btnFecharSit.addEventListener("click", function () { modalSit.close(); });
+        modalSit.addEventListener("click", function (e) { if (e.target === modalSit) modalSit.close(); });
+      }
+
+      const modalDiag = document.getElementById("modalDiagnosticoReceita");
+      const btnAbrirDiag = document.getElementById("btnAbrirModalDiagnostico");
+      const btnFecharDiag = document.getElementById("btnFecharModalDiagnostico");
+      if (modalDiag && btnAbrirDiag && btnFecharDiag) {
+        btnAbrirDiag.addEventListener("click", function () { modalDiag.showModal(); });
+        btnFecharDiag.addEventListener("click", function () { modalDiag.close(); });
+        modalDiag.addEventListener("click", function (e) {
+          if (e.target === modalDiag) modalDiag.close();
+        });
+      }
+    })();
+  </script>
+
+  {# ══════ TABELAS LADO A LADO ══════ #}
+  <div class="grade-dupla">
+
+    {# ── Planos de contribuição ── #}
+    <div class="bloco">
+      <h2>Planos de contribuição ativos</h2>
+      {% if planos_ativos %}
+      <div class="tabela-responsiva">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Plano</th>
+              <th>Valor</th>
+              <th>{{ rotulo_membro }}</th>
+              <th>Arrecadado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for plano in planos_ativos %}
+            <tr>
+              <td>
+                <strong>{{ plano.nome }}</strong>
+                <br><span style="font-size:.8rem;color:#64748b">{{ plano.get_tipo_de_regra_display }} · dia {{ plano.dia_de_vencimento }}</span>
+              </td>
+              <td>R$ {{ plano.valor }}</td>
+              <td>{{ plano.membros_vinculados }}</td>
+              <td class="credito">R$ {{ plano.total_arrecadado }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="bloco-vazio">Nenhum plano ativo cadastrado.</p>
+      {% endif %}
+    </div>
+
+    {# ── Inadimplentes ── #}
+    <div class="bloco">
+      <h2>{{ rotulo_membro }} inadimplentes</h2>
+      {% if lista_inadimplentes %}
+      <div class="tabela-responsiva">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>{{ rotulo_membro_singular }}</th>
+              <th>Vencidas</th>
+              <th>Total devido</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in lista_inadimplentes %}
+            <tr>
+              <td>
+                <strong>{{ item.associado__nome_completo }}</strong>
+                <br><span style="font-size:.8rem;color:#64748b">{{ item.associado__documento }}</span>
+              </td>
+              <td><span class="badge badge--vermelho">{{ item.qtd_vencidas }}</span></td>
+              <td class="debito">R$ {{ item.total_devido }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="bloco-vazio">Nenhuma inadimplência registrada. 🎉</p>
+      {% endif %}
+    </div>
+
+  </div>
+
+  {# ══════ LEDGER ══════ #}
+  <div class="bloco">
+    <h2>Últimas movimentações financeiras</h2>
+    {% if ultimos_lancamentos %}
+    <div class="tabela-responsiva">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Origem</th>
+            <th>{{ rotulo_membro_singular }}</th>
+            <th>Descrição</th>
+            <th style="text-align:right">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lanc in ultimos_lancamentos %}
+          <tr>
+            <td>{{ lanc.ocorrido_em|date:"d/m/Y H:i" }}</td>
+            <td>
+              {% if lanc.origem == 'estorno' %}
+                <span class="badge badge--vermelho">Estorno</span>
+              {% elif lanc.origem == 'pagamento_confirmado' %}
+                <span class="badge badge--verde">Pagamento</span>
+              {% else %}
+                <span class="badge badge--cinza">{{ lanc.get_origem_display }}</span>
+              {% endif %}
+            </td>
+            <td>{% if lanc.associado %}{{ lanc.associado.nome_completo }}{% else %}—{% endif %}</td>
+            <td>{{ lanc.descricao|default:"—" }}</td>
+            <td style="text-align:right" class="{% if lanc.natureza == 'credito' %}credito{% else %}debito{% endif %}">
+              {% if lanc.natureza == 'credito' %}+{% else %}-{% endif %} R$ {{ lanc.valor }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="bloco-vazio">Nenhuma movimentação registrada no ledger.</p>
+    {% endif %}
+  </div>
+
+  {% elif aba_ativa == 'membros' %}
+  {# ══════ ABA ASSOCIADOS / COOPERADOS ══════ #}
+  <div class="kpis">
+    <div class="kpi kpi--destaque">
+      <div class="kpi__rotulo">{{ rotulo_membro }} ativos</div>
+      <div class="kpi__valor">{{ ativos }}</div>
+      <div class="kpi__detalhe">Com cadastro ativo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__rotulo">{{ rotulo_membro }} inativos</div>
+      <div class="kpi__valor">{{ inativos }}</div>
+      <div class="kpi__detalhe">Desligados ou suspensos</div>
+    </div>
+    <div class="kpi kpi--info">
+      <div class="kpi__rotulo">Total cadastrado</div>
+      <div class="kpi__valor">{{ total_membros }}</div>
+      <div class="kpi__detalhe">Base completa da organização</div>
+    </div>
+  </div>
+
+  <div class="pesquisa-avancada">
+    <form method="get" action="">
+      <input type="hidden" name="aba" value="membros">
+      <div class="pesquisa-avancada__grade">
+        <div>
+          <label for="q">Buscar</label>
+          <input type="text" id="q" name="q" value="{{ busca }}" placeholder="Nome, CPF/CNPJ, e-mail ou telefone">
+        </div>
+        <div>
+          <label for="status_membro">Status</label>
+          <select id="status_membro" name="status_membro">
+            <option value="">Todos</option>
+            <option value="ativos" {% if status_membro == 'ativos' %}selected{% endif %}>Ativos</option>
+            <option value="inativos" {% if status_membro == 'inativos' %}selected{% endif %}>Inativos</option>
+          </select>
+        </div>
+        <div>
+          <label for="situacao">Situação financeira</label>
+          <select id="situacao" name="situacao">
+            <option value="">Todas</option>
+            <option value="em_dia" {% if situacao == 'em_dia' %}selected{% endif %}>Em dia</option>
+            <option value="inadimplentes" {% if situacao == 'inadimplentes' %}selected{% endif %}>Inadimplentes</option>
+          </select>
+        </div>
+        <div>
+          <label for="ingresso_de">Ingresso de</label>
+          <input type="date" id="ingresso_de" name="ingresso_de" value="{{ ingresso_de }}">
+        </div>
+        <div>
+          <label for="ingresso_ate">Ingresso até</label>
+          <input type="date" id="ingresso_ate" name="ingresso_ate" value="{{ ingresso_ate }}">
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="submit" class="botao botao--primario" style="padding: 0.48rem 0.9rem;">Filtrar</button>
+          {% if busca or status_membro or situacao or ingresso_de or ingresso_ate %}
+          <a href="?aba=membros" class="botao botao--outline" style="padding: 0.48rem 0.75rem;">Limpar</a>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="bloco">
+    <div class="bloco-topo">
+      <h2>Lista de {{ rotulo_membro|lower }} ({{ lista_membros|length }})</h2>
+      {% if pode_gerenciar %}
+      <a href="{% url 'painel:membro_criar' %}" class="botao botao--primario">+ Novo {{ rotulo_membro_singular|lower }}</a>
+      {% endif %}
+    </div>
+    {% if lista_membros %}
+    <div class="tabela-responsiva">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>CPF / CNPJ</th>
+            <th>Contato</th>
+            <th>Ingresso</th>
+            <th>Status</th>
+            <th>Situação financeira</th>
+            {% if pode_gerenciar %}<th style="text-align:right">Ações</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for membro in lista_membros %}
+          <tr>
+            <td><strong>{{ membro.nome_completo }}</strong></td>
+            <td>{{ membro.documento }}</td>
+            <td>
+              {% if membro.email %}{{ membro.email }}{% else %}—{% endif %}
+              {% if membro.telefone %}<br><span style="font-size:.8rem;color:#64748b">{{ membro.telefone }}</span>{% endif %}
+            </td>
+            <td>{{ membro.data_de_ingresso|date:"d/m/Y" }}</td>
+            <td>
+              {% if membro.ativo %}
+                <span class="badge badge--verde">Ativo</span>
+              {% else %}
+                <span class="badge badge--cinza">Inativo</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if membro.qtd_vencidas > 0 %}
+                <span class="badge badge--vermelho">{{ membro.qtd_vencidas }} vencida{{ membro.qtd_vencidas|pluralize:"s" }}</span>
+              {% else %}
+                <span class="badge badge--verde">Em dia</span>
+              {% endif %}
+            </td>
+            {% if pode_gerenciar %}
+            <td>
+              <div class="acoes-linha">
+                <a href="{% url 'painel:membro_editar' membro.pk %}" class="link-acao link-acao--editar">Editar</a>
+                <a href="{% url 'painel:membro_excluir' membro.pk %}" class="link-acao link-acao--excluir">Excluir</a>
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="bloco-vazio">Nenhum {{ rotulo_membro_singular|lower }} encontrado com os filtros atuais.</p>
+    {% endif %}
+  </div>
+
+  {% else %}
+  {# ══════ ABA PLANOS DE CONTRIBUIÇÃO ══════ #}
+  <div class="bloco">
+    <div class="bloco-topo">
+      <h2>Planos de contribuição ({{ todos_planos_crud|length }})</h2>
+      {% if pode_gerenciar %}
+      <a href="{% url 'painel:plano_criar' %}" class="botao botao--primario">+ Novo plano de contribuição</a>
+      {% endif %}
+    </div>
+    {% if todos_planos_crud %}
+    <div class="tabela-responsiva">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Plano</th>
+            <th>Regra</th>
+            <th>Valor</th>
+            <th>Vencimento</th>
+            <th>{{ rotulo_membro }}</th>
+            <th>Arrecadado</th>
+            <th>Status</th>
+            {% if pode_gerenciar %}<th style="text-align:right">Ações</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for plano in todos_planos_crud %}
+          <tr>
+            <td>
+              <strong>{{ plano.nome }}</strong>
+              {% if plano.descricao %}<br><span style="font-size:.8rem;color:#64748b">{{ plano.descricao|truncatechars:60 }}</span>{% endif %}
+            </td>
+            <td>{{ plano.get_tipo_de_regra_display }}</td>
+            <td><strong>R$ {{ plano.valor }}</strong></td>
+            <td>Dia {{ plano.dia_de_vencimento }}</td>
+            <td>{{ plano.membros_vinculados }}</td>
+            <td class="credito">R$ {{ plano.total_arrecadado }}</td>
+            <td>
+              {% if plano.ativo %}
+                <span class="badge badge--verde">Ativo</span>
+              {% else %}
+                <span class="badge badge--cinza">Inativo</span>
+              {% endif %}
+            </td>
+            {% if pode_gerenciar %}
+            <td>
+              <div class="acoes-linha">
+                <a href="{% url 'painel:plano_editar' plano.pk %}" class="link-acao link-acao--editar">Editar</a>
+                <a href="{% url 'painel:plano_excluir' plano.pk %}" class="link-acao link-acao--excluir">Excluir</a>
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="bloco-vazio">Nenhum plano de contribuição cadastrado até o momento.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</section>
+{% endblock %}

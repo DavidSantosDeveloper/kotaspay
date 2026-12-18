@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block titulo %}{% if object %}Editar{% else %}Novo{% endif %} {{ rotulo_membro_singular|lower }} — {{ organizacao_atual.nome }}{% endblock %}
+{% block estilos %}
+<style>
+  .form-membro { max-width: 640px; margin: 0 auto; }
+  .form-membro h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+  .form-membro .campo { margin-bottom: 1rem; }
+  .form-membro label { display: block; font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 0.3rem; }
+  .form-membro input[type="text"],
+  .form-membro input[type="email"],
+  .form-membro input[type="password"],
+  .form-membro input[type="date"] { width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; }
+  .form-membro .campo-checkbox { display: flex; align-items: center; gap: 0.5rem; margin: 1.25rem 0; }
+  .form-membro .campo-checkbox label { margin: 0; }
+  .form-membro .erros { color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem; }
+  .form-membro .acoes { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+
+  /* Botão voltar */
+  .painel__voltar { margin-bottom: 1.25rem; }
+  .link-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--kp-cinza-subtitulo, #64748b);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .link-voltar:hover { color: var(--kp-azul-petroleo, #0369a1); }
+  .link-voltar svg { transition: transform 0.2s; }
+  .link-voltar:hover svg { transform: translateX(-3px); }
+</style>
+{% endblock %}
+{% block conteudo %}
+<section class="secao form-membro">
+  <div class="painel__voltar">
+    <a href="{% url 'painel:inicio' %}?aba=membros" class="link-voltar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Voltar para {{ rotulo_membro|lower }}
+    </a>
+  </div>
+  <div class="cartao" style="padding: 1.75rem;">
+    <h1>{% if object %}Editar {{ rotulo_membro_singular|lower }}{% else %}Novo {{ rotulo_membro_singular|lower }}{% endif %}</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="erros">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="campo">
+        {{ form.nome_completo.label_tag }}
+        {{ form.nome_completo }}
+        {% if form.nome_completo.errors %}<div class="erros">{{ form.nome_completo.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.documento.label_tag }}
+        {{ form.documento }}
+        {% if form.documento.errors %}<div class="erros">{{ form.documento.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.email.label_tag }}
+        {{ form.email }}
+        {% if form.email.errors %}<div class="erros">{{ form.email.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.telefone.label_tag }}
+        {{ form.telefone }}
+        {% if form.telefone.errors %}<div class="erros">{{ form.telefone.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.data_de_ingresso.label_tag }}
+        {{ form.data_de_ingresso }}
+        {% if form.data_de_ingresso.errors %}<div class="erros">{{ form.data_de_ingresso.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo">
+        {{ form.senha.label_tag }}
+        {{ form.senha }}
+        {% if form.senha.help_text %}<div style="font-size: 0.8rem; color: #64748b; margin-top: 0.25rem;">{{ form.senha.help_text }}</div>{% endif %}
+        {% if form.senha.errors %}<div class="erros">{{ form.senha.errors }}</div>{% endif %}
+      </div>
+
+      <div class="campo-checkbox">
+        {{ form.ativo }}
+        {{ form.ativo.label_tag }}
+      </div>
+
+      <div class="acoes">
+        <button type="submit" class="botao botao--primario">Salvar</button>
+        <a href="{% url 'painel:inicio' %}?aba=membros" class="botao botao--outline">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

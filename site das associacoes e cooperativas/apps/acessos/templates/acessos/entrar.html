@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static cropping %}
+{% block titulo %}Entrar — {{ organizacao_atual.nome }}{% endblock %}
+{% block conteudo %}
+<section class="cartao cartao--estreito">
+  <div style="text-align: center; margin-bottom: 2rem;">
+    {% if organizacao_atual.logo %}
+      {% if organizacao_atual.cropping %}
+        <img src="{% cropped_thumbnail organizacao_atual 'cropping' scale=0.4 %}" alt="Logo {{ organizacao_atual.nome }}" style="max-height: 120px; width: auto; max-width: 100%; margin-bottom: 1.5rem; object-fit: contain;">
+      {% else %}
+        <img src="{{ organizacao_atual.logo.url }}" alt="Logo {{ organizacao_atual.nome }}" style="max-height: 120px; width: auto; max-width: 100%; margin-bottom: 1.5rem; object-fit: contain;">
+      {% endif %}
+    {% endif %}
+    <h1>Entrar</h1>
+    <p class="texto-suave">{{ organizacao_atual.nome }}</p>
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <p>{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</p>
+    <p>{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="botao botao--primario">Entrar</button>
+  </form>
+</section>
+{% endblock %}

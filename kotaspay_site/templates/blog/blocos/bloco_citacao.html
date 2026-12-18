@@ -1,0 +1,10 @@
+<blockquote class="bloco-citacao-blog" style="margin: 2.5rem 0; padding: 1.75rem 2rem; border-left: 5px solid #16A36A; background: #F8FAFC; border-radius: 0 12px 12px 0;">
+  <p style="font-size: 1.25rem; font-style: italic; color: #0B1F33; line-height: 1.6; margin-bottom: 0.75rem;">
+    “{{ value.texto }}”
+  </p>
+  {% if value.autor %}
+    <footer style="font-size: 0.95rem; font-weight: 600; color: #16A36A;">
+      — {{ value.autor }}{% if value.cargo_ou_organizacao %}, <span style="font-weight: 400; color: #64748B;">{{ value.cargo_ou_organizacao }}</span>{% endif %}
+    </footer>
+  {% endif %}
+</blockquote>

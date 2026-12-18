@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static wagtailcore_tags wagtailimages_tags %}
+
+{% block titulo %}{{ page.title }} — KotasPay{% endblock %}
+
+{% block meta_descricao %}{{ page.search_description|default:page.subtitulo|default:'Blog da KotasPay com artigos sobre gestão financeira, tecnologia e inteligência para associações e cooperativas.' }}{% endblock %}
+
+{% block meta_palavras_chave %}blog kotaspay, artigos associacoes, cooperativas gestao financeira, cobranca recorrente, inadimplencia associados{% endblock %}
+
+{% block og_titulo %}{{ page.title }} — KotasPay{% endblock %}
+{% block og_descricao %}{{ page.search_description|default:page.subtitulo }}{% endblock %}
+
+{% block conteudo %}
+<section class="secao-blog-listagem" style="padding: 4.5rem 0 6rem 0;">
+  <div class="container">
+
+    <!-- Cabeçalho da Listagem -->
+    <div class="secao-cabecalho" style="text-align: center; max-width: 800px; margin: 0 auto 3.5rem auto;">
+      <span class="tag-secao tag-secao--solucao">Conteúdos & Conhecimento</span>
+      <h1 class="secao-titulo">{{ page.title }}</h1>
+      {% if page.subtitulo %}
+        <p class="secao-subtitulo" style="margin-top: 1rem; font-size: 1.15rem; color: #475467;">
+          {{ page.subtitulo }}
+        </p>
+      {% endif %}
+
+      <!-- Busca e Filtros de Categoria -->
+      <div style="margin-top: 2.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.25rem;">
+        <form method="get" action="{{ page.url }}" style="display: flex; gap: 0.5rem; width: 100%; max-width: 500px;">
+          <input type="text" name="busca" value="{{ termo_busca }}" placeholder="Buscar por palavra-chave ou tema..." class="campo-input" style="flex: 1; border-radius: 8px;">
+          {% if categoria_ativa %}
+            <input type="hidden" name="categoria" value="{{ categoria_ativa }}">
+          {% endif %}
+          <button type="submit" class="botao botao--primario">Buscar</button>
+        </form>
+
+        {% if categorias %}
+          <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.5rem;">
+            <a href="{{ page.url }}" class="botao {% if not categoria_ativa %}botao--primario{% else %}botao--outline{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 0.88rem; border-radius: 20px;">
+              Todos
+            </a>
+            {% for cat in categorias %}
+              <a href="{{ page.url }}?categoria={{ cat.slug }}" class="botao {% if categoria_ativa == cat.slug %}botao--primario{% else %}botao--outline{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 0.88rem; border-radius: 20px;">
+                {{ cat.nome }}
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Grid de Artigos -->
+    {% if artigos %}
+      <div class="grid-cards-solucao" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem;">
+        {% for artigo in artigos %}
+          <article class="card-solucao card-artigo" style="display: flex; flex-direction: column; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #EAECF0; transition: transform 0.2s, box-shadow 0.2s; padding: 0;">
+            {% if artigo.imagem_de_capa %}
+              <a href="{% pageurl artigo %}" style="display: block; overflow: hidden; height: 210px;">
+                {% image artigo.imagem_de_capa fill-600x400 as capa %}
+                <img src="{{ capa.url }}" alt="{{ artigo.title }}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;" loading="lazy">
+              </a>
+            {% else %}
+              <a href="{% pageurl artigo %}" style="display: flex; align-items: center; justify-content: center; height: 210px; background: linear-gradient(135deg, #0B1F33, #0FA968); color: #ffffff; text-decoration: none;">
+                <span style="font-weight: 700; font-size: 1.25rem;">KotasPay Conteúdo</span>
+              </a>
+            {% endif %}
+
+            <div style="padding: 1.75rem; display: flex; flex-direction: column; flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                {% if artigo.categoria %}
+                  <span class="card-solucao__badge" style="font-size: 0.8rem; font-weight: 600;">{{ artigo.categoria.nome }}</span>
+                {% endif %}
+                <span style="font-size: 0.8rem; color: #667085;">{{ artigo.tempo_estimado_leitura }} min de leitura</span>
+              </div>
+
+              <h2 style="font-size: 1.35rem; font-weight: 700; line-height: 1.4; margin-bottom: 0.75rem; color: #0B1F33;">
+                <a href="{% pageurl artigo %}" style="color: inherit; text-decoration: none;">
+                  {{ artigo.title }}
+                </a>
+              </h2>
+
+              {% if artigo.subtitulo %}
+                <p style="font-size: 0.95rem; color: #475467; line-height: 1.6; margin-bottom: 1.5rem; flex: 1;">
+                  {{ artigo.subtitulo|truncatewords:24 }}
+                </p>
+              {% endif %}
+
+              <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid #F2F4F7; margin-top: auto; font-size: 0.85rem; color: #667085;">
+                <span>{{ artigo.autor_nome }}</span>
+                <time datetime="{{ artigo.data_de_publicacao|date:'Y-m-d' }}">{{ artigo.data_de_publicacao|date:"d M Y" }}</time>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <!-- Paginação -->
+      {% if artigos.paginator.num_pages > 1 %}
+        <div style="margin-top: 3.5rem; display: flex; justify-content: center; gap: 0.5rem;">
+          {% if artigos.has_previous %}
+            <a href="?pagina={{ artigos.previous_page_number }}{% if categoria_ativa %}&categoria={{ categoria_ativa }}{% endif %}{% if termo_busca %}&busca={{ termo_busca }}{% endif %}" class="botao botao--outline">
+              &larr; Anterior
+            </a>
+          {% endif %}
+          <span style="display: flex; align-items: center; padding: 0 1rem; font-weight: 600; color: #344054;">
+            Página {{ artigos.number }} de {{ artigos.paginator.num_pages }}
+          </span>
+          {% if artigos.has_next %}
+            <a href="?pagina={{ artigos.next_page_number }}{% if categoria_ativa %}&categoria={{ categoria_ativa }}{% endif %}{% if termo_busca %}&busca={{ termo_busca }}{% endif %}" class="botao botao--outline">
+              Próxima &rarr;
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+    {% else %}
+      <div style="text-align: center; padding: 4rem 1rem; background: #F8FAFC; border-radius: 16px; border: 1px dashed #CBD5E1;">
+        <h3 style="color: #0B1F33; margin-bottom: 0.5rem;">Nenhum artigo encontrado</h3>
+        <p style="color: #64748B; max-width: 500px; margin: 0 auto 1.5rem auto;">
+          Não encontramos conteúdos para os filtros selecionados. Tente remover filtros ou pesquisar outro termo.
+        </p>
+        <a href="{{ page.url }}" class="botao botao--primario">Ver todos os artigos</a>
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}

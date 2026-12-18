@@ -1,0 +1,28 @@
+/* Estilo mínimo da plataforma. Usa os tokens de static/css/variaveis.css (identidade visual da KotasPay). */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-corpo); color: var(--kp-cinza-chumbo); background: var(--kp-cinza-suave); }
+h1, h2 { font-family: var(--font-titulo); color: var(--kp-azul-marinho); }
+.cabecalho { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--kp-branco); border-bottom: 1px solid var(--kp-borda); }
+.cabecalho__acoes { display: flex; align-items: center; gap: 1rem; }
+.cabecalho__acoes form { margin: 0; }
+.faixa-de-demonstracao { background: var(--kp-alerta-fundo); color: var(--kp-alerta-icone); border-bottom: 1px solid var(--kp-alerta-borda); padding: .6rem 1rem; text-align: center; font-weight: 600; }
+main { max-width: var(--container-max-width); margin: 0 auto; padding: 2rem; }
+.secao { padding: 1rem 0; }
+.cartao { background: var(--kp-branco); border: 1px solid var(--kp-borda); border-radius: var(--radius-lg); box-shadow: var(--sombra-card); padding: 1.25rem; }
+.cartao--estreito { max-width: 420px; margin: 3rem auto; }
+.cartao strong { display: block; font-size: 1.6rem; color: var(--kp-azul-marinho); margin-top: .25rem; }
+.grade-de-indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.texto-suave { color: var(--kp-cinza-subtitulo); }
+.botao { display: inline-block; padding: .65rem 1.25rem; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; border: 2px solid transparent; font-family: inherit; }
+.botao--primario { background: var(--kp-verde-esmeralda); color: var(--kp-branco); }
+.botao--primario:hover { background: var(--kp-verde-hover); }
+.botao--outline { background: transparent; color: var(--kp-azul-petroleo); border-color: var(--kp-azul-petroleo); }
+.alerta { background: var(--kp-verde-fundo); border: 1px solid var(--kp-verde-borda); padding: .75rem 1rem; border-radius: var(--radius-md); }
+input[type=text], input[type=password], input[type=email] { width: 100%; padding: .6rem; border: 1px solid var(--kp-borda); border-radius: var(--radius-sm); }
+.marca-organizacao { display: flex; align-items: center; gap: 0.85rem; color: var(--kp-azul-marinho); text-decoration: none; }
+.marca-organizacao__logo { height: 44px; width: auto; max-width: 140px; object-fit: contain; }
+.marca-organizacao__monograma { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--kp-verde-esmeralda); color: var(--kp-branco); font-family: var(--font-titulo); font-weight: 800; font-size: 1.1rem; }
+.marca-organizacao__texto { display: flex; flex-direction: column; line-height: 1.1; }
+.marca-organizacao__texto strong { font-size: 1.15rem; letter-spacing: -0.01em; }
+.marca-organizacao__texto .powered-by { font-size: 0.7rem; color: var(--kp-cinza-claro); margin-top: 2px; }
+.errorlist { color: var(--kp-perigo-texto); list-style: none; padding: 0; margin: .25rem 0; }

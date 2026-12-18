@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="{% block robots %}noindex, nofollow{% endblock %}">
+  <meta name="description" content="{% block meta_description %}Área da organização na plataforma KotasPay.{% endblock %}">
+  <meta name="theme-color" content="{{ organizacao_atual.cor_primaria|default:'#0B1F33' }}">
+  <title>{% block titulo %}{{ organizacao_atual.nome }}{% endblock %}</title>
+  {% if organizacao_atual.logo %}
+  <link rel="icon" type="image/png" href="{{ organizacao_atual.logo.url }}">
+  <link rel="apple-touch-icon" href="{{ organizacao_atual.logo.url }}">
+  {% else %}
+  <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+  {% endif %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/variaveis.css' %}">
+  <link rel="stylesheet" href="{% static 'css/estilo.css' %}">
+  <style>
+    :root {
+      {% if organizacao_atual.cor_primaria %}
+      --kp-verde-esmeralda: {{ organizacao_atual.cor_primaria }};
+      --kp-verde-hover: color-mix(in srgb, {{ organizacao_atual.cor_primaria }}, black 15%);
+      {% endif %}
+      {% if organizacao_atual.cor_fundo_hero %}
+      --hero-bg: {{ organizacao_atual.cor_fundo_hero }};
+      {% else %}
+      --hero-bg: var(--kp-cinza-suave);
+      {% endif %}
+    }
+  </style>
+  {% block estilos %}{% endblock %}
+</head>
+<body>
+  {% if em_demonstracao %}
+  <div class="faixa-de-demonstracao" role="status">
+    Ambiente de demonstração — dados fictícios, sem cobranças reais.
+    {% if dias_restantes_da_demonstracao is not None %}Restam {{ dias_restantes_da_demonstracao }} dia(s).{% endif %}
+  </div>
+  {% endif %}
+  {% include "includes/cabecalho.html" %}
+  <main id="conteudo-principal" class="{% block classe_conteudo %}{% endblock %}">
+    {% if messages %}{% for mensagem in messages %}<p class="alerta">{{ mensagem }}</p>{% endfor %}{% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>

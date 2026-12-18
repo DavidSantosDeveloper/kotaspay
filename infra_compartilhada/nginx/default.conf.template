@@ -1,0 +1,235 @@
+map $host $canonical_host {
+    default $host;
+    kotaspay.com.br kotaspay.com;
+    www.kotaspay.com.br www.kotaspay.com;
+    app.kotaspay.com.br app.kotaspay.com;
+    ~^(?<tenant_host>.+)\.app\.kotaspay\.com\.br$ $tenant_host.app.kotaspay.com;
+}
+
+resolver 127.0.0.11 ipv6=off valid=30s;
+
+server {
+    listen 80;
+    server_name ${DOMAIN_INSTITUCIONAL} ${DOMAIN_INSTITUCIONAL_WWW};
+
+    location = / {
+        return 301 https://$host${REDIRECT_PORT}${PATH_PREFIX}/;
+    }
+    location / {
+        return 301 https://$host${REDIRECT_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 80;
+    server_name ${DOMAIN_INSTITUCIONAL_BR} ${DOMAIN_INSTITUCIONAL_WWW_BR};
+    return 301 https://$canonical_host${REDIRECT_PORT}$request_uri;
+}
+
+server {
+    listen 80;
+    server_name ${DOMAIN_ASSOCIACOES};
+
+    location = / {
+        return 301 https://${DOMAIN_INSTITUCIONAL}${REDIRECT_PORT}${APP_PREFIX}/;
+    }
+    location / {
+        return 301 https://$host${REDIRECT_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 80;
+    server_name ${DOMAIN_ASSOCIACOES_WILDCARD};
+    return 301 https://$host${REDIRECT_PORT}$request_uri;
+}
+
+server {
+    listen 80;
+    server_name ${DOMAIN_ASSOCIACOES_BR} ${DOMAIN_ASSOCIACOES_WILDCARD_BR};
+    return 301 https://$canonical_host${REDIRECT_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name ${DOMAIN_INSTITUCIONAL} ${DOMAIN_INSTITUCIONAL_WWW};
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 20m;
+
+    location = / {
+        set $deploy_prefix "${PATH_PREFIX}";
+        if ($deploy_prefix != "") { return 302 https://$host${REDIRECT_PORT}${PATH_PREFIX}/; }
+        set $backend institucional:8000;
+        proxy_pass http://$backend/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_redirect off;
+    }
+
+    location ^~ ${PATH_PREFIX}/static/ {
+        alias /srv/static/institucional/;
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800, immutable";
+    }
+
+    location = ${PATH_PREFIX}/files/institucional/ { return 404; }
+    location ~ ^${PATH_PREFIX}/files/institucional/.+/$ { return 404; }
+    location ~ ^${PATH_PREFIX}/files/institucional/(.+)$ {
+        if ($args != "") { return 404; }
+        if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+        set $storage seaweedfs:8333;
+        rewrite ^${PATH_PREFIX}/files/institucional/(.+)$ /${BUCKET_INSTITUCIONAL}/$1 break;
+        proxy_pass http://$storage;
+        proxy_set_header Host $proxy_host;
+        proxy_buffering on;
+    }
+
+    location = ${APP_PREFIX} {
+        return 301 https://$host${REDIRECT_PORT}${APP_PREFIX}/;
+    }
+    location = ${APP_PREFIX}/ {
+        return 302 https://$host${REDIRECT_PORT}${APP_PREFIX}/admin/;
+    }
+    location ^~ ${APP_PREFIX}/static/ {
+        alias /srv/static/associacoes/;
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800, immutable";
+    }
+    location = ${APP_PREFIX}/files/associacoes/ { return 404; }
+    location ~ ^${APP_PREFIX}/files/associacoes/.+/$ { return 404; }
+    location ~ ^${APP_PREFIX}/files/associacoes/(.+)$ {
+        if ($args != "") { return 404; }
+        if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+        set $storage seaweedfs:8333;
+        rewrite ^${APP_PREFIX}/files/associacoes/(.+)$ /${BUCKET_ASSOCIACOES}/$1 break;
+        proxy_pass http://$storage;
+        proxy_set_header Host $proxy_host;
+        proxy_buffering on;
+    }
+    location ${APP_PREFIX}/ {
+        set $backend associacoes:8000;
+        rewrite ^${APP_PREFIX}/(.*)$ /$1 break;
+        proxy_pass http://$backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 120s;
+        proxy_redirect off;
+    }
+
+    location / {
+        set $backend institucional:8000;
+        rewrite ^${PATH_PREFIX}/(.*)$ /$1 break;
+        proxy_pass http://$backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 120s;
+        proxy_redirect off;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ${DOMAIN_INSTITUCIONAL_BR} ${DOMAIN_INSTITUCIONAL_WWW_BR};
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    return 301 https://$canonical_host${REDIRECT_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name ${DOMAIN_ASSOCIACOES} ${DOMAIN_ASSOCIACOES_WILDCARD};
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 20m;
+
+    location ^~ ${APP_PREFIX}/static/ {
+        alias /srv/static/associacoes/;
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800, immutable";
+    }
+    location = ${APP_PREFIX}/files/associacoes/ { return 404; }
+    location ~ ^${APP_PREFIX}/files/associacoes/.+/$ { return 404; }
+    location ~ ^${APP_PREFIX}/files/associacoes/(.+)$ {
+        if ($args != "") { return 404; }
+        if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+        set $storage seaweedfs:8333;
+        rewrite ^${APP_PREFIX}/files/associacoes/(.+)$ /${BUCKET_ASSOCIACOES}/$1 break;
+        proxy_pass http://$storage;
+        proxy_set_header Host $proxy_host;
+        proxy_buffering on;
+    }
+    location = ${APP_PREFIX} {
+        return 301 https://${DOMAIN_INSTITUCIONAL}${REDIRECT_PORT}${APP_PREFIX}/;
+    }
+    location = ${APP_PREFIX}/ {
+        return 302 https://${DOMAIN_INSTITUCIONAL}${REDIRECT_PORT}${APP_PREFIX}/admin/;
+    }
+    location ${APP_PREFIX}/ {
+        set $backend associacoes:8000;
+        rewrite ^${APP_PREFIX}/(.*)$ /$1 break;
+        proxy_pass http://$backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 120s;
+        proxy_redirect off;
+    }
+
+    location ^~ /static/ {
+        alias /srv/static/associacoes/;
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800, immutable";
+    }
+    location = /files/associacoes/ { return 404; }
+    location ~ ^/files/associacoes/.+/$ { return 404; }
+    location ~ ^/files/associacoes/(.+)$ {
+        if ($args != "") { return 404; }
+        if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+        set $storage seaweedfs:8333;
+        rewrite ^/files/associacoes/(.+)$ /${BUCKET_ASSOCIACOES}/$1 break;
+        proxy_pass http://$storage;
+        proxy_set_header Host $proxy_host;
+        proxy_buffering on;
+    }
+    location / {
+        set $backend associacoes:8000;
+        proxy_pass http://$backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 120s;
+        proxy_redirect off;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ${DOMAIN_ASSOCIACOES_BR} ${DOMAIN_ASSOCIACOES_WILDCARD_BR};
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    return 301 https://$canonical_host${REDIRECT_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    return 444;
+}

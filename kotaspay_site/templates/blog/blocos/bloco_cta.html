@@ -1,0 +1,16 @@
+<div class="bloco-cta-blog">
+  <span class="bloco-cta-blog__tag">KotasPay em Ação</span>
+  <h3 class="bloco-cta-blog__titulo">{{ value.titulo }}</h3>
+  {% if value.descricao %}
+    <p class="bloco-cta-blog__descricao">{{ value.descricao }}</p>
+  {% endif %}
+  <div class="bloco-cta-blog__acoes">
+    <a href="{{ value.url_do_botao }}" class="botao botao--cta-escuro botao--lg">
+      {{ value.texto_do_botao }}
+      <svg class="icone-seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+        <polyline points="12 5 19 12 12 19"></polyline>
+      </svg>
+    </a>
+  </div>
+</div>

@@ -1,0 +1,104 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}KotasPay — Gestão financeira simples. Receitas previsíveis para sua organização.{% endblock %}</title>
+  
+  <!-- Metadados Fundamentais de SEO -->
+  <meta name="description" content="{% block meta_descricao %}A plataforma digital completa para gestão de recebíveis, controle de inadimplência e transparência em associações e cooperativas.{% endblock %}">
+  <meta name="keywords" content="{% block meta_palavras_chave %}gestão financeira associações, gestão de recebíveis cooperativas, controle de inadimplência, cobrança recorrente associações, prestação de contas cooperativa, kotaspay{% endblock %}">
+  <meta name="robots" content="{% block meta_robots %}index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1{% endblock %}">
+  <meta name="author" content="KotasPay Soluções Financeiras">
+  <meta name="theme-color" content="#0B1F33">
+  
+  <!-- URL Canônica -->
+  <link rel="canonical" href="{% block link_canonical %}{{ request.build_absolute_uri }}{% endblock %}">
+
+  <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:type" content="{% block og_tipo %}website{% endblock %}">
+  <meta property="og:site_name" content="KotasPay">
+  <meta property="og:title" content="{% block og_titulo %}KotasPay — Gestão financeira simples. Receitas previsíveis para sua organização.{% endblock %}">
+  <meta property="og:description" content="{% block og_descricao %}A plataforma digital completa para gestão de recebíveis, controle de inadimplência e transparência em associações e cooperativas.{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}">
+  <meta property="og:image" content="{% block og_imagem %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/kotaspay_dashboard_hero.jpg' %}{% endblock %}">
+  <meta property="og:image:alt" content="{% block og_imagem_alt %}KotasPay — Plataforma de Gestão Financeira para Associações e Cooperativas{% endblock %}">
+
+  <!-- Twitter Cards -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_titulo %}KotasPay — Gestão financeira simples. Receitas previsíveis para sua organização.{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_descricao %}A plataforma digital completa para gestão de recebíveis, controle de inadimplência e transparência em associações e cooperativas.{% endblock %}">
+  <meta name="twitter:image" content="{% block twitter_imagem %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/kotaspay_dashboard_hero.jpg' %}{% endblock %}">
+  
+  {% block meta_extras %}{% endblock %}
+
+  <!-- Favicon e App Icons Oficiais KotasPay -->
+  <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+
+  <!-- Google Fonts: Montserrat (Títulos/Marca) & Inter (Interface/Leitura) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Folhas de Estilo -->
+  <link rel="stylesheet" href="{% static 'css/variaveis.css' %}">
+  <link rel="stylesheet" href="{% static 'css/estilo.css' %}">
+  {% block estilos_extras %}{% endblock %}
+
+  <!-- Dados Estruturados Schema.org / JSON-LD -->
+  {% block dados_estruturados_json %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#organization",
+        "name": "KotasPay",
+        "url": "{{ request.scheme }}://{{ request.get_host }}/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo_kotaspay_2k_transparente.png' %}"
+        },
+        "description": "Plataforma digital especializada em inteligência financeira, gestão de cobrança de mensalidades e controle de inadimplência para associações e cooperativas.",
+        "slogan": "Gestão financeira mais simples. Receitas mais previsíveis.",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "sales",
+          "areaServed": "BR",
+          "availableLanguage": "Portuguese"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#website",
+        "url": "{{ request.scheme }}://{{ request.get_host }}/",
+        "name": "KotasPay",
+        "description": "Plataforma de inteligência financeira e gestão de recebíveis para associações e cooperativas.",
+        "publisher": {
+          "@id": "{{ request.scheme }}://{{ request.get_host }}/#organization"
+        },
+        "inLanguage": "pt-BR"
+      }
+    ]
+  }
+  </script>
+  {% endblock %}
+</head>
+<body>
+  {% include "includes/cabecalho.html" %}
+
+  <main id="conteudo-principal">
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  {% include "includes/rodape.html" %}
+
+  <script src="{% static 'js/principal.js' %}" defer></script>
+  {% block scripts_extras %}{% endblock %}
+</body>
+</html>

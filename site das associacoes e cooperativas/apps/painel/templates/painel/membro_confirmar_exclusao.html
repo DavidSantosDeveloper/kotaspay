@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir {{ rotulo_membro_singular|lower }} — {{ organizacao_atual.nome }}{% endblock %}
+{% block conteudo %}
+<section class="secao" style="max-width: 560px; margin: 0 auto;">
+  <p><a href="{% url 'painel:inicio' %}?aba=membros">← Voltar para {{ rotulo_membro|lower }}</a></p>
+  <div class="cartao" style="padding: 1.75rem;">
+    <h1 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Excluir {{ rotulo_membro_singular|lower }}</h1>
+    <p>Tem certeza que deseja excluir <strong>{{ object.nome_completo }}</strong> ({{ object.documento }})?</p>
+    <p class="texto-suave" style="font-size: 0.88rem;">
+      Se este {{ rotulo_membro_singular|lower }} já possuir contribuições ou lançamentos financeiros vinculados, ele não será apagado do histórico e será marcado como <strong>inativo</strong>.
+    </p>
+    <form method="post" style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+      {% csrf_token %}
+      <button type="submit" class="botao" style="background: #dc2626; color: #fff; border: none;">Confirmar exclusão</button>
+      <a href="{% url 'painel:inicio' %}?aba=membros" class="botao botao--outline">Cancelar</a>
+    </form>
+  </div>
+</section>
+{% endblock %}
